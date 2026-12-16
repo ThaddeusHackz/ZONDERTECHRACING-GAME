@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZonderTech Racing</title>
+<link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+<div id="menu">
+  <h1>ZONDERTECH <span>RACING</span></h1>
+  <p>W/S or Arrows: throttle/brake &middot; A/D: steer &middot; Space: handbrake &middot; Shift: nitro &middot; C: camera &middot; R: reset</p>
+  <button id="start">START ENGINE</button>
+</div>
+<div id="hud" hidden>
+  <div id="speed">0</div><div id="unit">KM/H</div>
+  <div id="gear">N</div>
+  <div id="nitroBar"><div id="nitroFill"></div></div>
+  <div id="lap">LAP 0 &middot; 00:00.000</div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

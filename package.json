@@ -1,0 +1,29 @@
+{
+  "name": "zondertech-racing",
+  "version": "0.1.0",
+  "description": "ZonderTech Racing - open-world browser racing game",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "electron": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win portable nsis"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.zondertech.racing",
+    "productName": "ZonderTech Racing",
+    "files": ["dist/**", "electron/**"],
+    "directories": { "output": "release" },
+    "win": { "target": ["portable", "nsis"] }
+  }
+}
