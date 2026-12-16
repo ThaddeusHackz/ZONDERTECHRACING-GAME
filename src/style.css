@@ -1,13 +1,27 @@
-*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Segoe UI',system-ui,sans-serif;color:#fff}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none}html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Segoe UI',system-ui,sans-serif;color:#fff;touch-action:none}
 canvas{display:block}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:radial-gradient(circle at 50% 40%,#1a2a4acc,#000e);z-index:10}
-#menu h1{font-size:64px;letter-spacing:8px;font-weight:900;font-style:italic}#menu h1 span{color:#ff3b1f}
-#menu p{opacity:.7}
-#start{padding:16px 48px;font-size:20px;font-weight:800;letter-spacing:4px;border:0;background:#ff3b1f;color:#fff;cursor:pointer;transform:skewX(-12deg)}
-#hud{position:fixed;right:40px;bottom:30px;text-align:right;pointer-events:none;text-shadow:0 0 12px #000}
-#speed{font-size:96px;font-weight:900;font-style:italic;line-height:1}#unit{opacity:.7;letter-spacing:4px}
-#gear{font-size:40px;font-weight:800;color:#ff3b1f}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:linear-gradient(180deg,#0b0f1acc,#0b0f1a55 40%,#000c);z-index:10;padding:16px}
+#logo{width:110px;height:110px}
+#menu h1{font-size:clamp(28px,6vw,60px);letter-spacing:6px;font-weight:900;font-style:italic}#menu h1 span{color:#ff3b1f}
+.hint{opacity:.7;font-size:13px;text-align:center;max-width:900px}
+#garage{display:flex;gap:10px;overflow-x:auto;max-width:96vw;padding:6px}
+.card{min-width:150px;background:#ffffff10;border:2px solid #ffffff22;padding:10px;cursor:pointer;transform:skewX(-6deg);transition:.15s}
+.card:hover{background:#ffffff1c}.card.sel{border-color:#ff3b1f;background:#ff3b1f22}
+.card b{display:block;font-size:15px}.card i{font-size:11px;opacity:.7;font-style:normal;letter-spacing:1px}
+.stat{height:4px;background:#fff2;margin-top:5px}.stat div{height:100%;background:#ff3b1f}
+.stat-l{font-size:9px;opacity:.6;margin-top:4px}
+#start{padding:14px 44px;font-size:20px;font-weight:800;letter-spacing:4px;border:0;background:#ff3b1f;color:#fff;cursor:pointer;transform:skewX(-12deg)}
+#hud{position:fixed;right:30px;bottom:24px;text-align:right;pointer-events:none;text-shadow:0 0 12px #000}
+#speed{font-size:clamp(48px,8vw,96px);font-weight:900;font-style:italic;line-height:1}#unit{opacity:.7;letter-spacing:4px}
+#gear{font-size:36px;font-weight:800;color:#ff3b1f}
 #nitroBar{width:260px;height:8px;background:#fff3;margin:10px 0 0 auto}#nitroFill{height:100%;background:linear-gradient(90deg,#00c3ff,#7a5cff);width:100%}
-#lap{position:fixed;top:24px;left:50%;transform:translateX(-50%);font-size:22px;font-weight:700;letter-spacing:2px}
-#drift{position:fixed;top:30%;left:50%;transform:translateX(-50%) skewX(-10deg);font-size:42px;font-weight:900;color:#ffcc00;text-shadow:0 0 20px #ff6a00;pointer-events:none}
-#board{position:fixed;top:24px;left:24px;font-size:14px;line-height:1.6;background:#0008;padding:10px 14px;pointer-events:none}
+#nitroWin{position:relative;width:260px;height:6px;background:#fff1;margin:6px 0 0 auto}#sweet{position:absolute;left:50%;width:21%;height:100%;background:#00c3ff88}#marker{position:absolute;top:-3px;width:3px;height:12px;background:#fff;display:none}
+#lap{position:fixed;top:18px;left:50%;transform:translateX(-50%);font-size:18px;font-weight:700;letter-spacing:2px;pointer-events:none;white-space:nowrap}
+#drift{position:fixed;top:28%;left:50%;transform:translateX(-50%) skewX(-10deg);font-size:clamp(24px,4vw,42px);font-weight:900;color:#ffcc00;text-shadow:0 0 20px #ff6a00;pointer-events:none}
+#flash{position:fixed;top:40%;left:50%;transform:translateX(-50%) skewX(-10deg);font-size:clamp(28px,5vw,56px);font-weight:900;color:#00e1ff;text-shadow:0 0 30px #00a2ff;pointer-events:none}
+#board{position:fixed;top:56px;left:18px;font-size:13px;line-height:1.6;background:#0008;padding:8px 12px;pointer-events:none}
+#touch{position:fixed;inset:auto 0 0 0;height:45vh;pointer-events:none;z-index:5}
+#touch .tl,#touch .tr{position:absolute;bottom:20px;display:flex;gap:14px;pointer-events:auto}#touch .tl{left:20px}#touch .tr{right:20px;flex-direction:row-reverse;align-items:flex-end}
+#touch button{width:84px;height:84px;border-radius:50%;border:2px solid #fff6;background:#0006;color:#fff;font-weight:800;font-size:14px;touch-action:none}
+#touch button.on{background:#ff3b1faa}#touch button.n{width:100px;height:100px;background:#0060ff66}
+@media (max-width:700px){#hud{right:12px;bottom:auto;top:60px}#nitroBar,#nitroWin{width:160px}}

@@ -2,21 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<meta name="theme-color" content="#0b0f1a" />
 <title>ZonderTech Racing</title>
+<link rel="icon" href="./logo.svg" />
 <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
 <div id="menu">
+  <img id="logo" src="./logo.svg" alt="ZonderTech Racing logo" />
   <h1>ZONDERTECH <span>RACING</span></h1>
-  <p>W/S or Arrows: throttle/brake &middot; A/D: steer &middot; Space: handbrake &middot; Shift: nitro &middot; C: camera &middot; R: reset</p>
+  <div id="garage"></div>
+  <p class="hint">W/S throttle/brake &middot; A/D steer &middot; Space drift &middot; Shift nitro (tap again in the blue zone = PERFECT) &middot; C camera &middot; R reset</p>
   <button id="start">START ENGINE</button>
 </div>
 <div id="hud" hidden>
   <div id="speed">0</div><div id="unit">KM/H</div>
   <div id="gear">N</div>
   <div id="nitroBar"><div id="nitroFill"></div></div>
-  <div id="lap">LAP 0 &middot; 00:00.000</div>
+  <div id="nitroWin"><div id="sweet"></div><div id="marker"></div></div>
+</div>
+<div id="lap"></div>
+<div id="flash"></div>
+<div id="touch" hidden>
+  <div class="tl"><button data-k="left">&#9664;</button><button data-k="right">&#9654;</button></div>
+  <div class="tr"><button data-k="handbrake">DRIFT</button><button data-k="brake">BRAKE</button><button data-k="nitro" class="n">NITRO</button></div>
 </div>
 <script type="module" src="./src/main.js"></script>
 </body>

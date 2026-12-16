@@ -10,18 +10,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install
+      - name: Render logo to Windows icon
+        continue-on-error: true
+        run: |
+          mkdir build
+          npx --yes sharp-cli@4 -i public/logo.svg -o build/icon.png resize 512 512
       - run: npm run dist:win
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
       - uses: actions/upload-artifact@v4
         with: { name: ZonderTechRacing-win, path: 'release/*.exe' }
-  web:
-    runs-on: ubuntu-latest
-    permissions: { pages: write, id-token: write }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm install && npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: dist }
-      - uses: actions/deploy-pages@v4

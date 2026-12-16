@@ -12,9 +12,12 @@ import { Hud } from './hud.js';
 import { EngineAudio } from './audio.js';
 import { DriftScorer } from './drift.js';
 import { Leaderboard } from './leaderboard.js';
+import { VEHICLES } from './vehicles.js';
+import { initTouch } from './touch.js';
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const mobile = matchMedia('(pointer: coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.6;
@@ -23,8 +26,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xa8c0d8, 0.0018);
-const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 4000);
+scene.fog = new THREE.FogExp2(0xa8c0d8, 0.0012);
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 5000);
 
 const sky = new Sky(); sky.scale.setScalar(10000); scene.add(sky);
 const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(70), THREE.MathUtils.degToRad(200));
@@ -35,19 +38,34 @@ const envScene = new THREE.Scene(); envScene.add(sky.clone());
 scene.environment = pmrem.fromScene(envScene).texture;
 
 const sun = new THREE.DirectionalLight(0xfff1dd, 3.2);
-sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 1024 : 4096, mobile ? 1024 : 4096);
 Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 500 });
 sun.shadow.bias = -0.0004; scene.add(sun, sun.target);
 scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x4a3b2a, 0.6));
 
 const world = buildWorld(scene);
-const car = createCarMesh(); scene.add(car.root);
-const vehicle = new Vehicle(world);
-vehicle.reset(world.spawn);
+let selected = VEHICLES.find(v => v.id === localStorage.getItem('zt_car')) || VEHICLES[0];
+let vehicle, car;
+function spawn(spec) {
+  if (car) scene.remove(car.root);
+  car = createCarMesh(spec); scene.add(car.root);
+  vehicle = new Vehicle(world, spec); vehicle.reset(world.spawn);
+}
+spawn(selected);
+
+// Garage
+const garage = document.getElementById('garage');
+const bar = (label, v) => `<div class="stat-l">${label}</div><div class="stat"><div style="width:${v * 10}%"></div></div>`;
+VEHICLES.forEach(v => {
+  const c = document.createElement('div'); c.className = 'card' + (v === selected ? ' sel' : '');
+  c.innerHTML = `<i>${v.cls}</i><b>${v.name}</b>${bar('SPEED', v.stats.speed)}${bar('ACCEL', v.stats.accel)}${bar('HANDLING', v.stats.handling)}`;
+  c.onclick = () => { selected = v; localStorage.setItem('zt_car', v.id); garage.querySelectorAll('.card').forEach(x => x.classList.remove('sel')); c.classList.add('sel'); spawn(v); };
+  garage.appendChild(c);
+});
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.6, 0.9));
+if (!mobile) composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.6, 0.9));
 composer.addPass(new OutputPass());
 
 const input = new Input();
@@ -55,25 +73,33 @@ const hud = new Hud();
 const audio = new EngineAudio();
 const drift = new DriftScorer();
 const board = new Leaderboard();
-let camMode = 0; let running = false; let lastLap = 0;
+let camMode = 0, running = false, lastLap = 0, orbit = 0;
 addEventListener('keydown', e => { if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') vehicle.reset(world.spawn); });
 document.getElementById('start').onclick = () => {
   document.getElementById('menu').hidden = true; document.getElementById('hud').hidden = false;
-  audio.start(); running = true; board.render();
+  initTouch(); audio.start(); running = true; board.render();
+  if (mobile && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
 };
 
 const camPos = new THREE.Vector3(); const look = new THREE.Vector3();
 function updateCamera(dt) {
-  const f = vehicle.forward();
-  const offsets = [[-7, 2.6], [-12, 4.5], [0.3, 1.1]];
-  const [back, up] = offsets[camMode];
-  const target = vehicle.pos.clone().addScaledVector(f, back).add(new THREE.Vector3(0, up, 0));
-  camPos.lerp(target, camMode === 2 ? 1 : 1 - Math.exp(-dt * 8));
-  camera.position.copy(camPos);
-  if (vehicle.nitroActive) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.05, 0));
-  look.copy(vehicle.pos).addScaledVector(f, 6).add(new THREE.Vector3(0, 1, 0));
-  camera.lookAt(look);
-  camera.fov = 65 + Math.min(vehicle.speedKmh() / 10, 25) + (vehicle.nitroActive ? 8 : 0);
+  const cs = selected.camScale || 1;
+  if (!running) {
+    orbit += dt * 0.3;
+    camera.position.set(vehicle.pos.x + Math.sin(orbit) * 8 * cs, vehicle.pos.y + 2.2 * cs, vehicle.pos.z + Math.cos(orbit) * 8 * cs);
+    camera.lookAt(vehicle.pos.x, vehicle.pos.y + 0.8 * cs, vehicle.pos.z); camPos.copy(camera.position);
+  } else {
+    const f = vehicle.forward();
+    const offsets = [[-7 * cs, 2.6 * cs], [-12 * cs, 4.5 * cs], [0.3, 1.1 * cs]];
+    const [back, up] = offsets[camMode];
+    const target = vehicle.pos.clone().addScaledVector(f, back).add(new THREE.Vector3(0, up, 0));
+    camPos.lerp(target, camMode === 2 ? 1 : 1 - Math.exp(-dt * 8));
+    camera.position.copy(camPos);
+    if (vehicle.nitroActive) { const a = vehicle.boost > 1.6 ? 0.1 : 0.05; camera.position.add(new THREE.Vector3((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, 0)); }
+    look.copy(vehicle.pos).addScaledVector(f, 6).add(new THREE.Vector3(0, 1 * cs, 0));
+    camera.lookAt(look);
+  }
+  camera.fov = 65 + Math.min(vehicle.speedKmh() / 10, 25) + (vehicle.nitroActive ? (vehicle.boost > 1.6 ? 14 : 8) : 0);
   camera.updateProjectionMatrix();
   sun.position.copy(vehicle.pos).addScaledVector(sunDir, 200); sun.target.position.copy(vehicle.pos);
 }
@@ -82,12 +108,13 @@ const clock = new THREE.Clock();
 function loop() {
   const dt = Math.min(clock.getDelta(), 1 / 30);
   if (running) {
-    const steps = 4; for (let i = 0; i < steps; i++) vehicle.update(dt / steps, input.state());
+    const inp = input.state();
+    for (let i = 0; i < 4; i++) vehicle.update(dt / 4, inp);
     drift.update(vehicle, dt);
     world.checkpoints.update(vehicle.pos, performance.now());
-    if (world.checkpoints.lap > lastLap) { lastLap = world.checkpoints.lap; board.submit(world.checkpoints.best, drift.total); }
+    if (world.checkpoints.lap > lastLap) { lastLap = world.checkpoints.lap; board.submit(world.checkpoints.best, drift.total, selected.id); }
     hud.update(vehicle, world.checkpoints, drift);
-    audio.update(vehicle.rpm, vehicle.throttle);
+    audio.update(vehicle.rpm / (vehicle.redline / 8200), vehicle.throttle);
   }
   car.sync(vehicle, dt);
   updateCamera(dt);
