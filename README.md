@@ -2,18 +2,19 @@
 
 # ZonderTech Racing
 
-[**Drive in your browser ↗**](https://zondertech-racing.vercel.app) · [Architecture and roadmap](docs) · [Windows builds](../../actions)
+**[Drive in your browser →](https://zondertech-racing.vercel.app)** · [Windows builds](https://github.com/ThaddeusHackz/ZONDERTECHRACING-GAME/actions) · [Architecture and roadmap](docs) · [MIT](LICENSE)
 
-An open-world racer for browsers and Windows. Take the same corner twice: coast through once, then tap the handbrake. The difference comes from a custom bicycle model with weight transfer and Pacejka-style tyres.
+An open-world racer for the browser and Windows. Take a 2.4 km circuit through procedural terrain, chase your lap time and switch between three camera views.
 
-## First lap
+## First lap challenge
 
-| Action | Keys |
-|---|---|
-| Throttle / brake | W / S |
-| Steer | A / D |
-| Handbrake / nitro | Space / Shift |
-| Camera / reset | C / R |
+Pick a corner and coast through it. On the next lap, match your entry speed and tap the handbrake. Watch the rear of the car rotate, then compare your speed at the exit. The handling comes from a custom bicycle model with weight transfer and Pacejka-style tyres.
+
+| Action | Keyboard | Action | Keyboard |
+|---|---|---|---|
+| Throttle / brake | `W` / `S` | Steer | `A` / `D` |
+| Handbrake | `Space` | Nitro | `Shift` |
+| Camera | `C` | Reset | `R` |
 
 Xbox and PlayStation controllers are supported.
 
@@ -24,7 +25,15 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Run `npm run electron` for desktop or `npm run dist:win` on Windows for `release/*.exe`. The **Build Windows .exe** workflow also produces a downloadable artifact (manual run or `v0.1.0` tag).
+Open [localhost:5173](http://localhost:5173) or the URL printed by Vite.
+
+| Target | Command | Result |
+|---|---|---|
+| Browser | `npm run build` | Production web build |
+| Desktop | `npm run electron` | Electron window |
+| Windows | `npm run dist:win` on Windows | `release/*.exe` |
+
+The **Build Windows .exe** workflow also produces an artifact on a manual run or the `v0.1.0` tag.
 
 ## Under the hood · v0.1
 
@@ -35,8 +44,8 @@ flowchart LR
  V --> C[Speed-based camera]
 ```
 
-- **Circuit:** procedural 2.4 km terrain, spline track, 1,500 instanced trees, checkpoints and lap timer.
+- **Circuit:** spline track, 1,500 instanced trees, checkpoints and lap timer.
 - **Drivetrain:** seven-speed automatic, handbrake drift and nitro.
-- **Rendering:** PBR, ACES tone mapping, physical sky, image-based lighting, 4K soft shadows, bloom and three cameras.
+- **Rendering:** PBR, ACES tone mapping, physical sky, image-based lighting, 4K soft shadows and bloom.
 
-For handling feedback, include the corner, controller, entry speed and what happened when you released the brake.
+For handling feedback, include the corner, controller, entry speed and what happened when you released the brake. [Simulation and rendering source](src) · [Desktop wrapper](electron)
