@@ -1,24 +1,42 @@
+![ZonderTech Racing](grid.svg)
+
 # ZonderTech Racing
 
-Open-world racing game for the browser and Windows (.exe), built on Three.js with a custom tyre-model vehicle simulation.
+[**Drive in your browser ↗**](https://zondertech-racing.vercel.app) · [Architecture and roadmap](docs) · [Windows builds](../../actions)
 
-## Quick start
-```bash
+An open-world racer for browsers and Windows. Take the same corner twice: coast through once, then tap the handbrake. The difference comes from a custom bicycle model with weight transfer and Pacejka-style tyres.
+
+## First lap
+
+| Action | Keys |
+|---|---|
+| Throttle / brake | W / S |
+| Steer | A / D |
+| Handbrake / nitro | Space / Shift |
+| Camera / reset | C / R |
+
+Xbox and PlayStation controllers are supported.
+
+## Run locally
+
+```sh
 npm install
-npm run dev        # play in browser at http://localhost:5173
-npm run electron   # desktop window
-npm run dist:win   # build release/*.exe (run on Windows)
+npm run dev
 ```
-Or push a tag `v0.1.0` / run the **Build Windows .exe** workflow in Actions to get the .exe as a downloadable artifact.
 
-## Controls
-W/S throttle/brake, A/D steer, Space handbrake, Shift nitro, C camera, R reset. Xbox/PS gamepads supported.
+Open http://localhost:5173. Run `npm run electron` for desktop or `npm run dist:win` on Windows for `release/*.exe`. The **Build Windows .exe** workflow also produces a downloadable artifact (manual run or `v0.1.0` tag).
 
-## What is in v0.1
-- PBR rendering, ACES tone mapping, physical sky, image-based lighting, 4K soft shadows, bloom
-- Bicycle-model physics: Pacejka-style tyres, weight transfer, 7-speed auto box, drift via handbrake, nitro
-- Procedural 2.4 km terrain, spline circuit, 1,500 instanced trees, checkpoints and lap timer
-- Synth engine audio, speed-based FOV, 3 cameras
-- Electron wrapper and CI pipeline for .exe and GitHub Pages
+## Under the hood · v0.1
 
-See [`docs/`](docs) for the roadmap, architecture, agents and MCP setup.
+```mermaid
+flowchart LR
+ Input[Keyboard or gamepad] --> V[Vehicle simulation] --> R[Three.js scene]
+ V --> A[Synth engine audio]
+ V --> C[Speed-based camera]
+```
+
+- **Circuit:** procedural 2.4 km terrain, spline track, 1,500 instanced trees, checkpoints and lap timer.
+- **Drivetrain:** seven-speed automatic, handbrake drift and nitro.
+- **Rendering:** PBR, ACES tone mapping, physical sky, image-based lighting, 4K soft shadows, bloom and three cameras.
+
+For handling feedback, include the corner, controller, entry speed and what happened when you released the brake.
