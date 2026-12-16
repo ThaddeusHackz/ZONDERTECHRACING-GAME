@@ -1,0 +1,28 @@
+/* An author display rule (notably #menu's flex) wins over the browser's hidden rule. */
+[hidden] { display: none !important; }
+#start:disabled { opacity: .6; cursor: progress; }
+#loading { max-width: 42ch; text-align: center; font-size: 14px; }
+#menu { overflow-y: auto; touch-action: pan-y; justify-content: safe center; }
+#menu > * { flex-shrink: 0; }
+#garage { touch-action: pan-x pan-y; overscroll-behavior-inline: contain; }
+#touch .tl, #touch .tr { bottom: max(12px, env(safe-area-inset-bottom)); gap: clamp(4px, 1vw, 12px); }
+#touch .tl { left: max(8px, env(safe-area-inset-left)); }
+#touch .tr { right: max(8px, env(safe-area-inset-right)); }
+#touch button, #touch button.n { width: clamp(46px, 15vw, 82px); height: clamp(46px, 15vw, 82px); font-size: clamp(10px, 2.6vw, 14px); }
+#menu button:focus-visible, #touch button:focus-visible { outline: 3px solid #8cefff; outline-offset: 3px; }
+.touchHint { display: none; }
+@media (pointer: coarse) {
+  .hint { display: none; }
+  .touchHint { display: block; }
+  #hud { top: 48px; bottom: auto; right: 12px; }
+  #nitroBar, #nitroWin { width: min(38vw, 165px); }
+}
+@media (max-width: 680px), (max-height: 500px) {
+  #menu { gap: 10px; padding: 12px; }
+  #menu h1 { text-align: center; letter-spacing: .06em; font-size: clamp(20px, 5vw, 30px); }
+  #logo { width: 56px; height: 56px; }
+  #lap { font-size: 12px; text-align: center; letter-spacing: 0; white-space: normal; width: 95%; top: 8px; }
+  #start { font-size: 16px; padding: 14px 28px; }
+  #board { left: 8px; font-size: 11px; }
+}
+@media (max-height: 500px) { #logo, .hint, .touchHint { display: none; } #speed { font-size: 36px; } #gear { font-size: 22px; } }
