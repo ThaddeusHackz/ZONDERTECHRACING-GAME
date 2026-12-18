@@ -95,21 +95,29 @@ function updateCamera(dt) {
     const target = vehicle.pos.clone().addScaledVector(f, back).add(new THREE.Vector3(0, up, 0));
     camPos.lerp(target, camMode === 2 ? 1 : 1 - Math.exp(-dt * 8));
     camera.position.copy(camPos);
-    if (vehicle.nitroActive) { const a = vehicle.boost > 1.6 ? 0.1 : 0.05; camera.position.add(new THREE.Vector3((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, 0)); }
+    if (!reducedMotion.matches && vehicle.nitroActive) { const a = vehicle.boost > 1.6 ? 0.1 : 0.05; camera.position.add(new THREE.Vector3((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, 0)); }
     look.copy(vehicle.pos).addScaledVector(f, 6).add(new THREE.Vector3(0, 1 * cs, 0));
     camera.lookAt(look);
   }
-  camera.fov = 65 + Math.min(vehicle.speedKmh() / 10, 25) + (vehicle.nitroActive ? (vehicle.boost > 1.6 ? 14 : 8) : 0);
+  const desiredFov = reducedMotion.matches ? 65 : 65 + Math.min(vehicle.speedKmh() / 10, 25) + (vehicle.nitroActive ? (vehicle.boost > 1.6 ? 14 : 8) : 0);
+  camera.fov += (desiredFov - camera.fov) * (1 - Math.exp(-6 * dt));
   camera.updateProjectionMatrix();
   sun.position.copy(vehicle.pos).addScaledVector(sunDir, 200); sun.target.position.copy(vehicle.pos);
 }
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const step = 1 / 120;
+let remainder = 0;
 const clock = new THREE.Clock();
 function loop() {
-  const dt = Math.min(clock.getDelta(), 1 / 30);
+  const dt = Math.min(clock.getDelta(), 0.1);
   if (running) {
     const inp = input.state();
-    for (let i = 0; i < 4; i++) vehicle.update(dt / 4, inp);
+    remainder += dt;
+    while (remainder + 1e-12 >= step) {
+      vehicle.update(step, inp);
+      remainder -= step;
+    }
     drift.update(vehicle, dt);
     world.checkpoints.update(vehicle.pos, performance.now());
     if (world.checkpoints.lap > lastLap) { lastLap = world.checkpoints.lap; board.submit(world.checkpoints.best, drift.total, selected.id); }
