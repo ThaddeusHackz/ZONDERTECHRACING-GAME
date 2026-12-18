@@ -6,7 +6,7 @@ export class EngineAudio {
     try {
       ctx = new AudioContext();
       const gain = ctx.createGain();
-      gain.gain.value = 0.12;
+      gain.gain.value = 0;
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 1800;
@@ -18,6 +18,7 @@ export class EngineAudio {
         return { osc, mult };
       });
       filter.connect(gain).connect(ctx.destination);
+      this.filter = filter;
       this.gain = gain;
       this.ctx = ctx;
     } catch {
@@ -27,6 +28,9 @@ export class EngineAudio {
   update(rpm, throttle) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    throttle = Math.max(0, Math.min(1, throttle || 0));
+    rpm = Math.max(0, Math.min(12000, rpm || 0));
+    this.filter.frequency.setTargetAtTime(320 + rpm * (0.07 + throttle * 0.22), t, 0.045);
     for (const { osc, mult } of this.oscs) osc.frequency.setTargetAtTime(rpm / 60 * mult, t, 0.03);
     this.gain.gain.setTargetAtTime(0.06 + throttle * 0.1, t, 0.05);
   }
