@@ -4,7 +4,7 @@ export class Input {
     this.keys = new Set();
     addEventListener('keydown', e => this.keys.add(e.code));
     addEventListener('keyup', e => this.keys.delete(e.code));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('blur', () => { this.keys.clear(); this.steer = 0; this.last = undefined; });
     this.steer = 0;
   }
   state() {
@@ -19,15 +19,22 @@ export class Input {
       steerTarget += touchState.left - touchState.right;
       handbrake ||= touchState.handbrake; nitro ||= touchState.nitro;
     }
-    const gp = navigator.getGamepads?.()[0];
+    let gp;
+    try { gp = navigator.getGamepads?.()?.find(p => p?.connected); }
+    catch { /* Embedded pages can deny controller access. */ }
     if (gp) {
       throttle = Math.max(throttle, gp.buttons[7]?.value || 0);
       brake = Math.max(brake, gp.buttons[6]?.value || 0);
-      if (Math.abs(gp.axes[0]) > 0.08) steerTarget = -gp.axes[0];
+      const x = gp.axes[0] || 0;
+      if (Math.abs(x) > 0.08) steerTarget = -Math.sign(x) * (Math.abs(x) - 0.08) / 0.92;
       handbrake ||= gp.buttons[0]?.pressed; nitro ||= gp.buttons[1]?.pressed;
     }
     steerTarget = Math.max(-1, Math.min(1, steerTarget));
-    this.steer += (steerTarget - this.steer) * 0.15;
+    const now = performance.now();
+    const dt = this.last === undefined ? 1 / 60 : Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    // Preserve the original 60 Hz response across refresh rates.
+    this.steer += (steerTarget - this.steer) * (1 - 0.85 ** (60 * dt));
     return { throttle, brake, steer: this.steer, handbrake, nitro };
   }
 }
