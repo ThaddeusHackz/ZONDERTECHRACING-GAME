@@ -19,7 +19,11 @@ export class Vehicle {
     this.slipFront = 0; this.slipRear = 0; this.pitch = 0; this.roll = 0; this.lastAx = 0;
     this.nitro = 1; this.nitroPhase = 0; this.nitroT = 0; this.nitroPrev = false; this.nitroActive = false; this.boost = 1; this.perfectFlash = 0; this.nitroWindow = -1;
   }
-  reset(spawn) { this.pos.copy(spawn.pos); this.heading = spawn.heading; this.vel.set(0, 0); this.localV.set(0, 0); this.yawRate = 0; this.gear = 2; }
+  reset(spawn) {
+    this.pos.copy(spawn.pos); this.heading = spawn.heading; this.vel.set(0, 0); this.localV.set(0, 0);
+    this.yawRate = this.lastAx = this.pitch = this.roll = this.slipFront = this.slipRear = this.steerAngle = 0;
+    this.gear = 2; this.rpm = IDLE; this.throttle = 0;
+  }
   forward() { return new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)); }
   speedKmh() { return Math.abs(this.localV.x) * 3.6; }
   torqueCurve(rpm) { const x = rpm / this.redline; return this.peakTorque * (0.65 + 0.9 * x - 0.75 * x * x); }
@@ -39,6 +43,7 @@ export class Vehicle {
     this.nitroWindow = this.nitroPhase === 1 && this.nitroT < NITRO_WINDOW ? this.nitroT / NITRO_WINDOW : -1;
   }
   update(dt, inp) {
+    if (!Number.isFinite(dt) || dt <= 0) return;
     const g = 9.81, k = this.mass / 1450;
     const vx = this.localV.x, vy = this.localV.y, speed = Math.abs(vx);
     const maxSteer = THREE.MathUtils.lerp(0.6, 0.12, Math.min(speed / 70, 1)) * (this.spec.steer || 1);
@@ -46,36 +51,52 @@ export class Vehicle {
     const wb = this.wheelbase, b = this.cgFront, c = wb - b, ax = this.lastAx;
     const Wf = Math.max(0.2, (c / wb) * this.mass * g - (this.cgH / wb) * this.mass * ax);
     const Wr = Math.max(0.2, (b / wb) * this.mass * g + (this.cgH / wb) * this.mass * ax);
+    // Blend out slip forces at walking speeds where slip angles become ill-conditioned.
+    const dynamic = THREE.MathUtils.smoothstep(Math.hypot(vx, vy), 1, 6);
     const vxs = Math.max(speed, 1.5);
-    this.slipFront = Math.atan2(vy + this.yawRate * b, vxs) - this.steerAngle * Math.sign(vx || 1);
+    this.slipFront = Math.atan2(vy + this.yawRate * b, vxs) - this.steerAngle * Math.sign(vx);
     this.slipRear = Math.atan2(vy - this.yawRate * c, vxs);
     const gripR = inp.handbrake ? 0.45 : 1.0;
-    const Fyf = -tyre(this.slipFront, 0.16) * Wf * 1.15 * this.grip;
-    const Fyr = -tyre(this.slipRear, 0.14) * Wr * 1.1 * gripR * this.grip;
+    const Fyf = -tyre(this.slipFront, 0.16) * Wf * 1.15 * this.grip * dynamic;
+    const Fyr = -tyre(this.slipRear, 0.14) * Wr * 1.1 * gripR * this.grip * dynamic;
     this.throttle = inp.throttle;
     const G = this.gears;
-    if (vx < 0.5 && inp.brake && !inp.throttle) this.gear = 0; else if (inp.throttle && this.gear === 0) this.gear = 2;
+    if (vx <= 0 && inp.brake && !inp.throttle && !inp.handbrake) this.gear = 0;
+    else if (vx >= 0 && inp.throttle && this.gear === 0) this.gear = 2;
     const ratio = G[this.gear] * this.final;
     this.rpm = THREE.MathUtils.clamp(speed / this.wheelR * Math.abs(ratio) * 60 / (2 * Math.PI), IDLE, this.redline);
     if (this.gear > 1 && this.rpm > this.redline * 0.93 && this.gear < G.length - 1) this.gear++;
     if (this.gear > 2 && this.rpm < this.redline * 0.44) this.gear--;
     this.updateNitro(dt, inp);
-    const drive = this.gear === 0 ? (inp.brake ? 1 : 0) : inp.throttle;
+    const reverse = this.gear === 0;
+    const brake = Number(reverse ? inp.throttle : inp.brake) || 0;
+    const drive = brake ? 0 : reverse ? (inp.handbrake ? 0 : Number(inp.brake) || 0) : inp.throttle;
     let Fx = this.torqueCurve(this.rpm) * drive * ratio / this.wheelR * 0.88 * this.boost;
-    if (this.gear !== 0 && inp.brake) Fx -= Math.sign(vx) * 14000 * k * inp.brake;
-    if (inp.handbrake) Fx -= Math.sign(vx) * 3000 * k;
     Fx -= this.dragC * vx * Math.abs(vx) + 12 * k * vx;
     const ay_ = (Fyf * Math.cos(this.steerAngle) + Fyr) / this.mass;
     const ax_ = Fx / this.mass - Fyf * Math.sin(this.steerAngle) / this.mass;
-    this.lastAx = ax_;
     this.yawRate += (Fyf * Math.cos(this.steerAngle) * b - Fyr * c) / this.inertia * dt;
-    let nvx = vx + (ax_ + this.yawRate * vy) * dt, nvy = vy + (ay_ - this.yawRate * vx) * dt;
-    if (speed < 0.5 && !inp.throttle && !(inp.brake && this.gear === 0)) { nvx *= 0.9; nvy *= 0.9; this.yawRate *= 0.9; }
+    const parking = (1 - dynamic) * (1 - Math.exp(-24 * dt));
+    this.yawRate += (vx * Math.tan(this.steerAngle) / wb - this.yawRate) * parking;
+    let nvx = vx + (ax_ + this.yawRate * vy) * dt;
+    let nvy = (vy + (ay_ - this.yawRate * vx) * dt) * (1 - parking);
+    // Brakes remove momentum but cannot propel the car through zero.
+    const decel = (14000 * brake + (inp.handbrake ? 3000 : 0)) * k / this.mass;
+    const removed = Math.sign(nvx) * Math.min(Math.abs(nvx), decel * dt);
+    nvx -= removed;
+    this.lastAx = ax_ - removed / dt;
+    if (speed < 0.5 && !drive) {
+      nvx *= 0.9 ** (120 * dt);
+      if (Math.abs(nvx) < 0.001) nvx = 0;
+    }
+    if (!nvx && Math.abs(nvy) < 0.001) { nvy = 0; this.yawRate = 0; }
     this.localV.set(nvx, nvy); this.vel.copy(this.localV);
     this.heading += this.yawRate * dt;
     const s = Math.sin(this.heading), co = Math.cos(this.heading);
     this.pos.x += (nvx * s - nvy * co) * dt; this.pos.z += (nvx * co + nvy * s) * dt;
     this.pos.y = this.world.heightAt(this.pos.x, this.pos.z);
-    this.pitch += ((-ax_ * 0.004) - this.pitch) * 0.1; this.roll += ((ay_ * 0.006) - this.roll) * 0.1;
+    const response = 1 - 0.9 ** (120 * dt);
+    this.pitch += (-this.lastAx * 0.004 - this.pitch) * response;
+    this.roll += (ay_ * 0.006 - this.roll) * response;
   }
 }
