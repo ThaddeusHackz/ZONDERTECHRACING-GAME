@@ -17,6 +17,7 @@ function preset(ref,id,name,cls,color,mass,torque,grip,speed,accel,handling) {
 }
 
 export const VEHICLES = [
+  {...preset(300,'tank300','GWM Tank 300','SUV',0xe76b24,2150,710,1.11,8,8,8),camScale:1.17,cgH:.62,steer:.92},
   preset(41,'summit','Summit 700','FLAGSHIP',0x254347,2550,900,1.08,9,9,7),
   preset(1,'swift','Coast 2','CROSSOVER',0xe54535,1280,295,1.07,6,6,9),
   preset(2,'ridge','Ridge 7','CROSSOVER',0x2055bd,1490,395,1.09,7,7,9),

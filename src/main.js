@@ -15,13 +15,19 @@ import { Leaderboard } from './leaderboard.js';
 import { VEHICLES } from './vehicles.js';
 import { initTouch } from './touch.js';
 
-const mobile = matchMedia('(pointer: coarse)').matches;
+import {harbour} from './harbour.js';
+import {event} from './event.js';
+const params=new URLSearchParams(location.search),coastal=params.has('coastal'),low=params.has('low');
+if(coastal){document.querySelector('#venue').textContent='COASTAL TRIAL';document.querySelector('#switch').textContent='Tema Harbour';document.querySelector('#switch').href='./'}
+if(low)document.querySelector('#quality').textContent='High quality';
+document.querySelector('#quality').href='?'+(coastal?'coastal&':'')+(low?'':'low');
+const mobile = low || matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, low ? .75 : mobile ? 1.25 : 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.6;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !low;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
@@ -35,15 +41,16 @@ sky.material.uniforms.sunPosition.value.copy(sunDir);
 sky.material.uniforms.turbidity.value = 6; sky.material.uniforms.rayleigh.value = 1.5;
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene(); envScene.add(sky.clone());
-scene.environment = pmrem.fromScene(envScene).texture;
+if(!low)scene.environment = pmrem.fromScene(envScene).texture;else scene.add(new THREE.HemisphereLight(0xfff7e0,0x8898ab,1.85));
 
 const sun = new THREE.DirectionalLight(0xfff1dd, 3.2);
-sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 1024 : 4096, mobile ? 1024 : 4096);
+sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 500 });
 sun.shadow.bias = -0.0004; scene.add(sun, sun.target);
 scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x4a3b2a, 0.6));
 
-const world = buildWorld(scene);
+const world = coastal?buildWorld(scene):harbour(scene);
+const meeting=coastal?null:event(scene,world,sun);
 let selected = VEHICLES.find(v => v.id === localStorage.getItem('zt_car')) || VEHICLES[0];
 let vehicle, car;
 function spawn(spec) {
@@ -74,13 +81,16 @@ const audio = new EngineAudio();
 const drift = new DriftScorer();
 const board = new Leaderboard();
 let camMode = 0, running = false, lastLap = 0, orbit = 0;
-addEventListener('keydown', e => { if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') vehicle.reset(world.spawn); });
+addEventListener('keydown', e => { if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') restart(); });
 document.getElementById('start').onclick = () => {
   document.getElementById('menu').hidden = true; document.getElementById('hud').hidden = false;
-  initTouch(); audio.start(); running = true; board.render();
+  initTouch(); audio.start(); running = true; if(coastal)board.render();
   if (mobile && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
 };
 
+function restart(){vehicle=new Vehicle(world,selected);vehicle.reset(world.spawn);meeting?.race.reset();remainder=0;}
+if(meeting)meeting.notice.onclick=restart;
+let padDown=false;
 const camPos = new THREE.Vector3(); const look = new THREE.Vector3();
 function updateCamera(dt) {
   const cs = selected.camScale || 1;
@@ -113,20 +123,25 @@ function loop() {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (running) {
     const inp = input.state();
+    let pad;
+    try{pad=navigator.getGamepads?.()?.find(p=>p?.connected)}catch{}
+    const pressed=!!pad?.buttons[9]?.pressed;if(pressed&&!padDown)restart();padDown=pressed;
     remainder += dt;
     while (remainder + 1e-12 >= step) {
-      vehicle.update(step, inp);
+      if(!meeting||(meeting.race.time>=0&&!meeting.race.finish))vehicle.update(step, inp);
+      meeting?.race.step(step,vehicle);
       remainder -= step;
     }
     drift.update(vehicle, dt);
-    world.checkpoints.update(vehicle.pos, performance.now());
+    if(coastal)world.checkpoints.update(vehicle.pos, performance.now());
     if (world.checkpoints.lap > lastLap) { lastLap = world.checkpoints.lap; board.submit(world.checkpoints.best, drift.total, selected.id); }
     hud.update(vehicle, world.checkpoints, drift);
     audio.update(vehicle.rpm / (vehicle.redline / 8200), vehicle.throttle);
   }
-  car.sync(vehicle, dt);
+  meeting?.draw(dt,vehicle,running);
+  car.sync(vehicle, meeting?.race.finish?0:dt);
   updateCamera(dt);
-  composer.render();
+  if(low)renderer.render(scene,camera);else composer.render();
   requestAnimationFrame(loop);
 }
 loop();
