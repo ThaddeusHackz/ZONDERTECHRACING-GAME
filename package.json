@@ -1,6 +1,6 @@
 {
   "name": "zondertech-racing",
-  "version": "0.2.0-alpha",
+  "version": "0.3.0-alpha",
   "description": "ZonderTech Racing - open-world browser racing game",
   "main": "electron/main.cjs",
   "type": "module",

@@ -18,9 +18,14 @@ import { initTouch } from './touch.js';
 import {harbour} from './harbour.js';
 import {event} from './event.js';
 const params=new URLSearchParams(location.search),coastal=params.has('coastal'),low=params.has('low');
-if(coastal){document.querySelector('#venue').textContent='COASTAL TRIAL';document.querySelector('#switch').textContent='Tema Harbour';document.querySelector('#switch').href='./'}
+const motorway=!coastal&&!params.has('tema');
+const course=coastal?'coastal':motorway?'motorway':'tema';
+if(!motorway)document.querySelector('#venue').textContent=coastal?'COASTAL TRIAL':'TEMA HARBOUR · 2 LAPS';
+for(const a of document.querySelectorAll('#routes a:not(#quality)')){
+ if(a.search==='?'+course)a.setAttribute('aria-current','page');if(low)a.href+='&low';
+}
 if(low)document.querySelector('#quality').textContent='High quality';
-document.querySelector('#quality').href='?'+(coastal?'coastal&':'')+(low?'':'low');
+document.querySelector('#quality').href='?'+course+'&'+(low?'':'low');
 const mobile = low || matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, low ? .75 : mobile ? 1.25 : 1.5));
@@ -49,13 +54,20 @@ Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, n
 sun.shadow.bias = -0.0004; scene.add(sun, sun.target);
 scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x4a3b2a, 0.6));
 
-const world = coastal?buildWorld(scene):harbour(scene);
-const meeting=coastal?null:event(scene,world,sun);
+const world = coastal?buildWorld(scene):harbour(scene,motorway);
+const meeting=coastal?null:event(scene,world,sun,mobile);
 let selected = VEHICLES.find(v => v.id === localStorage.getItem('zt_car')) || VEHICLES[0];
 let vehicle, car;
+const paint=document.querySelector('#paint'),pace=document.querySelector('#pace'),dash=document.querySelector('#dash'),career=document.querySelector('#career');
+pace.disabled=coastal;
+const profile=JSON.parse(localStorage.getItem('zt_v3')||'{"points":0,"best":{}}');
+function stats(){const best=profile.best[course+pace.value];career.textContent=profile.points+' XP'+(best?' · PB '+best.toFixed(2)+'s':'')}
+pace.onchange=stats;stats();
+paint.oninput=()=>{car.paint.color.set(paint.value);localStorage.setItem('paint:'+selected.id,paint.value)};
 function spawn(spec) {
   if (car) scene.remove(car.root);
-  car = createCarMesh(spec); scene.add(car.root);
+  paint.value=localStorage.getItem('paint:'+spec.id)||'#'+spec.color.toString(16).padStart(6,'0');
+  car = createCarMesh({...spec,color:paint.value}); scene.add(car.root);
   vehicle = new Vehicle(world, spec); vehicle.reset(world.spawn);
 }
 spawn(selected);
@@ -84,6 +96,7 @@ let camMode = 0, running = false, lastLap = 0, orbit = 0;
 addEventListener('keydown', e => { if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') restart(); });
 document.getElementById('start').onclick = () => {
   document.getElementById('menu').hidden = true; document.getElementById('hud').hidden = false;
+  if(meeting)meeting.race.pace=Number(pace.value);
   initTouch(); audio.start(); running = true; if(coastal)board.render();
   if (mobile && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
 };
@@ -100,7 +113,9 @@ function updateCamera(dt) {
     camera.lookAt(vehicle.pos.x, vehicle.pos.y + 0.8 * cs, vehicle.pos.z); camPos.copy(camera.position);
   } else {
     const f = vehicle.forward();
-    const offsets = [[-7 * cs, 2.6 * cs], [-12 * cs, 4.5 * cs], [0.3, 1.1 * cs]];
+    const cockpit=camMode===2;car.root.visible=!cockpit;dash.hidden=!cockpit;
+    if(cockpit){document.querySelector('#wheel').style.transform=`rotate(${vehicle.steerAngle*180}deg)`;document.querySelector('#readout').textContent=`${Math.round(vehicle.speedKmh())} km/h  •  ${Math.round(vehicle.rpm)} RPM  •  ${vehicle.gear===0?'R':vehicle.gear-1}`}
+    const offsets = [[-7 * cs, 2.6 * cs], [-12 * cs, 4.5 * cs], [0.3, 1.4 * cs]];
     const [back, up] = offsets[camMode];
     const target = vehicle.pos.clone().addScaledVector(f, back).add(new THREE.Vector3(0, up, 0));
     camPos.lerp(target, camMode === 2 ? 1 : 1 - Math.exp(-dt * 8));
@@ -129,14 +144,20 @@ function loop() {
     remainder += dt;
     while (remainder + 1e-12 >= step) {
       if(!meeting||(meeting.race.time>=0&&!meeting.race.finish))vehicle.update(step, inp);
+      const racing=meeting&&!meeting.race.finish;
       meeting?.race.step(step,vehicle);
+      if(racing&&meeting.race.finish){
+       const {finish,place}=meeting.race,key=course+pace.value;
+       profile.points+=(5-place)*25;profile.best[key]=Math.min(profile.best[key]??Infinity,finish);
+       try{localStorage.setItem('zt_v3',JSON.stringify(profile))}catch{}stats();
+      }
       remainder -= step;
     }
     drift.update(vehicle, dt);
     if(coastal)world.checkpoints.update(vehicle.pos, performance.now());
     if (world.checkpoints.lap > lastLap) { lastLap = world.checkpoints.lap; board.submit(world.checkpoints.best, drift.total, selected.id); }
     hud.update(vehicle, world.checkpoints, drift);
-    audio.update(vehicle.rpm / (vehicle.redline / 8200), vehicle.throttle);
+    audio.update(vehicle.rpm / (vehicle.redline / 8200), vehicle.throttle,vehicle.speedKmh(),meeting?.wet||0);
   }
   meeting?.draw(dt,vehicle,running);
   car.sync(vehicle, meeting?.race.finish?0:dt);

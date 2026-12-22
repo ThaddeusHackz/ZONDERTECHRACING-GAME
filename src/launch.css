@@ -26,3 +26,6 @@
   #board { left: 8px; font-size: 11px; }
 }
 @media (max-height: 500px) { #logo, .hint, .touchHint { display: none; } #speed { font-size: 36px; } #gear { font-size: 22px; } }
+#routes,.tune{text-align:center;font:600 13px system-ui;color:#fff}#routes a{color:white}#routes a[aria-current]{color:#ffce50;text-decoration:none}.tune input{vertical-align:middle;width:35px}.tune select{background:#132339;color:white;padding:4px}#career{color:#82efd2}
+#dash{position:fixed;bottom:0;left:0;right:0;height:22vh;pointer-events:none;z-index:1;background:linear-gradient(170deg,#354152,#09111e 45%);border-top:4px solid #68747e;border-radius:40% 40% 0 0;text-align:center}#readout{display:inline-block;margin-top:3vh;background:#030a11;border-bottom:2px solid #15ebbb;padding:6px;color:#bcfff6;font:bold clamp(10px,2vw,22px) monospace}#wheel{position:absolute;left:calc(50% - 16vh);top:10vh;width:28vh;height:28vh;line-height:22vh;font-size:19vh;color:#475361;border:2vh solid #101318;border-radius:50%}
+#hud{z-index:2}
