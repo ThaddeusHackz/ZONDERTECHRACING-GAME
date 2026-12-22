@@ -1,0 +1,28 @@
+name: Stage verified motorway sources
+on:
+  push:
+    branches: [feature/accra-tema-motorway]
+    paths: [.github/workflows/import-motorway.yml]
+permissions:
+  contents: write
+jobs:
+  stage:
+    if: github.repository == 'ThaddeusHackz/ZONDERTECHRACING-GAME' && github.actor == 'ThaddeusHackz'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 568916d0a8e084103d64919bfa5d3082bf3a3792
+          curl -fsSL --proto '=https' --max-time 30 https://backend.composio.dev/api/v3/sl/_OGSoA0wqN -o /tmp/motorway.patch
+          echo '91807187c6d18d02e285b8ab8fa132d92e77fcc9aa60088cd458e52a1d9b58fe  /tmp/motorway.patch' | sha256sum -c -
+          git read-tree HEAD^
+          git apply --cached /tmp/motorway.patch
+          test "$(git write-tree)" = 536fc8eb5b6974b4950c4a8b7b6eac1e9ab2277e
+          git add .github/workflows/import-motorway.yml
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import Accra–Tema v0.3.0-alpha source, tests and documentation'
+          git push origin HEAD:refs/heads/feature/accra-tema-motorway
