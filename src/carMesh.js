@@ -67,7 +67,8 @@ function truckBody(body, spec, paint) {
 export function createCarMesh(spec) {
   const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
   const paint = new THREE.MeshPhysicalMaterial({ color: spec.color ?? 0xd4140c, metalness: 0.6, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 });
-  if (spec.kind === 'pickup') pickupBody(body, paint);
+  if (spec.id === 'tank300') tank(body,paint);
+  else if (spec.kind === 'pickup') pickupBody(body, paint);
   else if (spec.kind === 'tractor' || spec.kind === 'tanker') truckBody(body, spec, paint);
   else carBody(body, spec, paint);
   const wheels = [];
@@ -91,4 +92,20 @@ export function createCarMesh(spec) {
     dist += v.localV.x * dt;
     wheels.forEach(o => { o.spin.rotation.x = dist / o.r; if (o.steer) o.w.rotation.y = v.steerAngle; });
   } };
+}
+function tank(body,paint){
+ const panel=(x,y,z,w,h,d,m)=>box(body,w,h,d,m,x,y,z);
+ panel(0,.86,0,1.92,.75,4.38,paint);panel(0,1.49,-.55,1.81,.62,3.12,M.glass);panel(0,1.83,-.55,1.89,.11,3.22,paint);
+ panel(0,1.23,1.55,1.76,.09,1.25,paint);panel(0,.94,2.21,1.82,.52,.1,M.carbon);
+ for(const y of [.82,.95,1.08])panel(0,y,2.27,1.18,.035,.04,M.chrome);
+ function disc(x,y,z,r,d,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d,36),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);body.add(o)}
+ for(const s of [-1,1]){
+  panel(0,.52,s*2.19,2,.26,.26,M.carbon);panel(s*.75,1.94,-.57,.055,.08,2.9,M.steel);
+  for(const z of [-2.02,-1.13,-.21,.95])panel(s*.9,1.5,z,.08,.62,.12,paint);
+  for(const z of [-.94,.04])panel(.973*s,1.09,z,.055,.045,.23,M.carbon);
+  for(const z of [-1.35,1.4])panel(s*.985,.88,z,.22,.13,1.1,M.carbon);
+  panel(1.04*s,1.32,.84,.29,.16,.2,M.carbon);panel(.96*s,.43,0,.22,.09,1.68,M.steel);
+  panel(s*.81,1,-2.21,.18,.44,.09,M.tail);disc(.74*s,.96,2.27,.19,.08,M.chrome);disc(.74*s,.96,2.32,.145,.04,M.head);
+ }
+ disc(0,1.1,-2.31,.43,.31,M.tyre);disc(0,1.1,-2.48,.345,.05,paint);disc(0,1.1,-2.52,.15,.05,M.chrome);
 }
