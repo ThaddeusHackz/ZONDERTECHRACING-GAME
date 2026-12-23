@@ -1,23 +1,21 @@
 import * as THREE from 'three';
+import { smoothstep as S, lerp as L, baseNoise, terrainH, roadH } from './terrainMath.js';
 // Open world v2: downtown city, rolling hills, coastline and lakes, snowy mountain ring,
 // spline circuit with street lamps and sponsor billboards, 1,500 instanced trees, checkpoints.
-const S = THREE.MathUtils.smoothstep, L = THREE.MathUtils.lerp;
 const CITY_R = 150, WATER_Y = -4;
-const baseNoise = (x, z) => Math.sin(x * 0.01) * Math.cos(z * 0.013) * 8 + Math.sin(x * 0.031 + z * 0.02) * 3;
-const mountains = (x, z) => { const r = Math.hypot(x, z); return S(r, 750, 1150) * (90 + Math.sin(x * 0.004) * 40 + Math.cos(z * 0.006) * 35 + Math.sin((x + z) * 0.02) * 10); };
-const cityMask = (x, z) => 1 - S(Math.hypot(x, z), CITY_R, CITY_R + 40);
-const terrainH = (x, z) => L(baseNoise(x, z) + mountains(x, z), 0.2, cityMask(x, z));
-const roadH = (x, z) => baseNoise(x, z) * 0.6;
-
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
-export function buildWorld(scene) {
+export function buildWorld(scene, { terrainKernel } = {}) {
   const pts = []; const N = 14;
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; const r = 380 + Math.sin(a * 3) * 120 + Math.cos(a * 5) * 50; pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
   const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
   const samples = curve.getSpacedPoints(1200);
+  const kernelRoad = samples.filter((_, i) => i % 4 === 0);
+  terrainKernel?.setRoadSamples(kernelRoad);
   const roadDist = (x, z) => { let d = Infinity; for (let i = 0; i < samples.length; i += 4) { const s = samples[i]; d = Math.min(d, (s.x - x) ** 2 + (s.z - z) ** 2); } return Math.sqrt(d); };
-  const heightAt = (x, z) => L(roadH(x, z), terrainH(x, z), S(roadDist(x, z), 8, 40));
+  const heightAt = terrainKernel
+    ? (x, z) => terrainKernel.heightAt(x, z)
+    : (x, z) => L(roadH(x, z), terrainH(x, z), S(roadDist(x, z), 8, 40));
 
   // Terrain with height-based vertex colours
   const tg = new THREE.PlaneGeometry(2400, 2400, 240, 240); tg.rotateX(-Math.PI / 2);
