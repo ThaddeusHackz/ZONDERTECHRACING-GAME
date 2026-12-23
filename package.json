@@ -5,6 +5,7 @@
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
+    "build:wasm": "mkdir -p public && clang++ --target=wasm32 -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti native/terrain.cpp -Wl,--no-entry -Wl,--export-memory -Wl,--initial-memory=4194304 -Wl,--max-memory=16777216 -o public/terrain.wasm",
     "test": "node --test tests/*.test.mjs",
     "dev": "vite",
     "build": "vite build",
