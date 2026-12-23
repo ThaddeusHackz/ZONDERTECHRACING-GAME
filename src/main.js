@@ -7,6 +7,7 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { Input } from './input.js';
 import { Vehicle } from './vehicle.js';
 import { buildWorld } from './world.js';
+import { loadTerrainKernel } from './terrainKernel.js';
 import { createCarMesh } from './carMesh.js';
 import { Hud } from './hud.js';
 import { EngineAudio } from './audio.js';
@@ -76,7 +77,8 @@ Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, n
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x4a3b2a, 0.6); scene.add(hemi);
 
-const world = coastal ? buildWorld(scene) : picked ? picked.build(scene, { low }) : harbour(scene, motorway);
+const terrainKernel = coastal ? await loadTerrainKernel() : null;
+const world = coastal ? buildWorld(scene, { terrainKernel }) : picked ? picked.build(scene, { low }) : harbour(scene, motorway);
 world.look ??= { sun: 3.6, fog: .0016 };
 const meeting = coastal ? null : event(scene, world, sun, mobile);
 let selected = VEHICLES.find(v => v.id === localStorage.getItem('zt_car')) || VEHICLES[0];
