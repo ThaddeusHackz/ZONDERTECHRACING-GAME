@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#0b0f1a" />
-  <title>ZonderTech Racing — Tema Harbour</title>
+  <title>ZonderTech Racing — Accra–Tema</title>
   <link rel="icon" href="./logo.svg" />
   <link rel="stylesheet" href="./src/style.css" />
   <link rel="stylesheet" href="./src/launch.css" />
@@ -13,8 +13,9 @@
   <main id="menu" aria-label="Garage">
     <img id="logo" src="./logo.svg" alt="" />
     <h1>ZONDERTECH <span>RACING</span></h1>
-    <div style="letter-spacing:2px;text-align:center;font-weight:800;color:#ffce50" id="venue">TEMA HARBOUR  /  GHANA · 2 LAPS</div>
-    <div><a style="color:white" id="switch" href="?coastal">Coastal Trial</a> · <a style="color:white" id="quality" href="?low">Performance mode</a></div>
+    <div style="letter-spacing:2px;text-align:center;font-weight:800;color:#ffce50" id="venue">ACCRA–TEMA  /  N1 · 2 LAPS</div>
+    <div id="routes"><a href="?motorway">Motorway</a> · <a href="?tema">Tema Harbour</a> · <a href="?coastal">Coastal Trial</a> · <a style="color:white" id="quality" href="?low">Performance mode</a></div>
+    <div class="tune"><label>Paint <input type="color" id="paint" value="#e76b24"></label> <label>Rivals <select id="pace"><option value="0.74">Club</option><option value="1" selected>Pro</option><option value="1.14">Elite</option></select></label> <span id="career"></span></div>
     <div id="garage" aria-label="Select a vehicle"></div>
     <p class="hint">W/S throttle/brake · A/D steer · Space drift · Shift nitro (tap twice, second in blue) · C camera · R reset</p>
     <p class="hint touchHint">Auto throttle · Hold brake to reverse · Tap nitro again in the blue zone</p>
@@ -22,6 +23,7 @@
     <p id="loading" role="status">Preparing the garage…</p>
     <noscript>Enable JavaScript to drive.</noscript>
   </main>
+  <div id="dash" hidden><div id="wheel">✥</div><output id="readout"></output></div>
   <div id="hud" hidden>
     <div id="speed">0</div><div id="unit">KM/H</div>
     <div id="gear">N</div>

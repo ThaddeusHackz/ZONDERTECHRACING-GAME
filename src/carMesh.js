@@ -86,7 +86,7 @@ export function createCarMesh(spec) {
   });
   if (spec.model) new GLTFLoader().load(spec.model, g => { body.clear(); g.scene.traverse(o => { if (o.isMesh) o.castShadow = true; }); body.add(g.scene); }, undefined, () => {});
   let dist = 0;
-  return { root, sync(v, dt) {
+  return { root, paint, sync(v, dt) {
     root.position.copy(v.pos); root.rotation.set(0, v.heading, 0);
     body.rotation.set(v.pitch, 0, v.roll);
     dist += v.localV.x * dt;
@@ -100,6 +100,11 @@ function tank(body,paint){
  for(const y of [.82,.95,1.08])panel(0,y,2.27,1.18,.035,.04,M.chrome);
  function disc(x,y,z,r,d,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d,36),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);body.add(o)}
  for(const s of [-1,1]){
+  for(const z of [-1.35,1.4])for(let i=0;i<=10;i++){
+   const a=i*Math.PI/10;const lip=box(body,.14,.1,.19,M.carbon,s*1.036,.51+.54*Math.sin(a),z+.54*Math.cos(a));lip.rotation.x=-a;
+  }
+  for(const z of [-1.08,.15])panel(.97*s,.84,z,.022,.64,.023,M.steel);
+  panel(.984*s,.61,-.37,.04,.045,1.48,M.chrome);
   panel(0,.52,s*2.19,2,.26,.26,M.carbon);panel(s*.75,1.94,-.57,.055,.08,2.9,M.steel);
   for(const z of [-2.02,-1.13,-.21,.95])panel(s*.9,1.5,z,.08,.62,.12,paint);
   for(const z of [-.94,.04])panel(.973*s,1.09,z,.055,.045,.23,M.carbon);

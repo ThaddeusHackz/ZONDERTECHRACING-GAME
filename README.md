@@ -1,3 +1,7 @@
+# Accra–Tema Motorway · 0.3.0-alpha candidate
+
+See [installation and controls](docs/MOTORWAY.md) and [next milestones](docs/NEXT.md). The hosted link below points to production, not necessarily this candidate.
+
 ![ZonderTech Racing](grid.svg)
 
 # ZonderTech Racing
