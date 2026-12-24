@@ -1,0 +1,50 @@
+name: One-time guarded merge for PR 19
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge-pr-19:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify PR 19 is the expected clean change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD_SHA: f3b354ac45796e6cdf3f5aff7d48d5b5fe70ef5e
+        shell: bash
+        run: |
+          set -euo pipefail
+          pr="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/19")"
+          jq -e \
+            --arg sha "$EXPECTED_HEAD_SHA" \
+            --arg repo "$GITHUB_REPOSITORY" \
+            '.number == 19
+             and .state == "open"
+             and .draft == false
+             and .title == "Align playable garage to cars-only fleet spec"
+             and .base.ref == "main"
+             and .head.ref == "feature/cars-only-roster-v1"
+             and .head.repo.full_name == $repo
+             and .head.sha == $sha
+             and .mergeable == true
+             and .mergeable_state == "clean"' \
+            <<< "$pr" >/dev/null
+          echo "PR 19 passed the exact-head and mergeability checks."
+
+      - name: Squash-merge the verified head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD_SHA: f3b354ac45796e6cdf3f5aff7d48d5b5fe70ef5e
+        shell: bash
+        run: |
+          set -euo pipefail
+          result="$(gh api --method PUT \
+            "repos/${GITHUB_REPOSITORY}/pulls/19/merge" \
+            -f sha="$EXPECTED_HEAD_SHA" \
+            -f merge_method=squash)"
+          jq -e '.merged == true' <<< "$result" >/dev/null
+          echo "PR 19 squash-merged successfully." >> "$GITHUB_STEP_SUMMARY"
