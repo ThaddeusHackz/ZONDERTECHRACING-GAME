@@ -1,0 +1,64 @@
+name: Guarded merge PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to squash-merge into main
+        required: true
+        type: number
+      expected_head_sha:
+        description: Full 40-character head SHA the pull request must still have
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: merge-pr-${{ inputs.pr_number }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the pull request and squash-merge it
+        uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_SHA: ${{ inputs.expected_head_sha }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const number = Number(process.env.PR_NUMBER);
+            const expected = (process.env.EXPECTED_SHA || '').trim().toLowerCase();
+            if (!Number.isInteger(number) || number < 1) throw new Error('pr_number must be a positive integer');
+            if (!/^[0-9a-f]{40}$/.test(expected)) throw new Error('expected_head_sha must be a full 40-character SHA');
+
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            if (pr.state !== 'open') throw new Error(`PR #${number} is ${pr.state}, not open`);
+            if (pr.draft) throw new Error(`PR #${number} is a draft`);
+            if (pr.base.ref !== 'main') throw new Error(`PR #${number} targets ${pr.base.ref}, not main`);
+            if (pr.head.sha !== expected) throw new Error(`PR #${number} head is ${pr.head.sha}, expected ${expected}`);
+
+            // GitHub computes mergeability lazily; retry briefly while it is unknown.
+            let current = pr;
+            for (let attempt = 0; attempt < 6 && current.mergeable_state === 'unknown'; attempt++) {
+              await new Promise(resolve => setTimeout(resolve, 5000));
+              ({ data: current } = await github.rest.pulls.get({ owner, repo, pull_number: number }));
+            }
+            if (current.mergeable_state !== 'clean') {
+              throw new Error(`PR #${number} is not clean to merge (mergeable_state: ${current.mergeable_state})`);
+            }
+
+            await github.rest.pulls.merge({
+              owner,
+              repo,
+              pull_number: number,
+              merge_method: 'squash',
+              sha: expected,
+              commit_title: `${pr.title} (#${number})`
+            });
+            core.notice(`Merged PR #${number} at ${expected}`);
