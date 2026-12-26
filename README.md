@@ -1,3 +1,9 @@
+<p align="center"><img src="docs/readme/banner.svg" alt="ZONDERTECH RACING. Race the Accra to Tema motorway in your browser." width="100%"></p>
+
+<p align="center"><a href="https://zondertech-racing.vercel.app"><b>Open the live site</b></a></p>
+
+<p align="center"><a href="https://zondertech-racing.vercel.app"><img src="docs/readme/preview.gif" alt="ZONDERTECH RACING interface in motion" width="85%"></a></p>
+
 # Accra–Tema Motorway · 0.3.0-alpha candidate
 
 See [installation and controls](docs/MOTORWAY.md) and [next milestones](docs/NEXT.md). The hosted link below points to production, not necessarily this candidate.
