@@ -215,6 +215,13 @@ export function heroBody(body, spec, paint) {
   box(body, W * 0.3, 0.04, 0.03, M.tail, 0, roofY - 0.13, roofRear - 0.06);
   for (const s of [-1, 1]) box(body, 0.24, 0.09, 0.06, M.chrome, s * W * 0.27, floor + 0.14, tail - 0.04);
 
+  // ---- tailgate detail from the blueprint: gloss band, emblem, plate, rear wiper
+  box(body, W * 0.74 * plan(tail), 0.085, 0.03, M.gloss, 0, belt - 0.12, tail - 0.012);
+  add(body, new T.PlaneGeometry(0.22, 0.138), emblemMaterial(), 0, belt - 0.12, tail - 0.032).rotation.y = Math.PI;
+  box(body, 0.52, 0.14, 0.02, M.silver, 0, belt - 0.4, tail - 0.012);
+  box(body, W * 0.6, 0.012, 0.02, M.chrome, 0, belt - 0.26, tail - 0.01);
+  bar(body, [0.02, belt + 0.05, tail + 0.02 + S.tailCut * 0.3], [0.38, belt + 0.16, tail + 0.08 + S.tailCut * 0.4], 0.018, 0.018, M.black);
+
   // ---- roof furniture
   const roofHalf = half * (S.boxy ? 0.8 : 0.68);
   if (S.roof === 'rails') {

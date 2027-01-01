@@ -4,6 +4,21 @@
 
 <p align="center"><a href="https://zondertech-racing.vercel.app"><img src="docs/readme/preview.gif" alt="ZONDERTECH RACING interface in motion" width="85%"></a></p>
 
+# Ghana Stages · four photo-matched tracks
+
+The default build now ships four golden-hour stages modelled on the reference photography, built procedurally in `src/stages/`.
+
+| Stage | URL | What is there |
+|---|---|---|
+| Coastal Expressway | `?expressway` (default) | Dual carriageway, palm median, Atlantic riprap, Tema port cranes, towers, footbridge |
+| Aburi Quarry Pass | `?aburi` | Mountain switchbacks, terraced quarry, haul trucks, rainforest |
+| Savannah Rally | `?savannah` | Red laterite, timber bridge, baobabs, acacias, termite mounds |
+| Volta Dam Bridge | `?volta` | Spillway dam, suspension bridge, reservoir, boats |
+
+New: drift turbo (three tiers), spoken race callouts (`N`, browser speech synthesis), `L` cycles time of day, countdown camera swoop, speed lines, debris and confetti. Impact blood has been removed.
+
+Cars are procedural models made for this game, not licensed OEM assets.
+
 # Biome 01 · Accra–Tema Coastal Expressway · 0.4.0-alpha
 
 Golden hour on the N1. Four lanes of marine asphalt between the Atlantic and the
@@ -18,7 +33,7 @@ shoulder — modelled on the reference pack in
 Two laps, three rivals and twelve vehicles of traffic. New in this build:
 a purpose-built coastal venue, an HDR post stack (bloom, crepuscular rays,
 anamorphic streaks, chromatic aberration, speed blur, grain, lens water),
-tyre smoke / skid / spark / impact-blood FX, a full instrument HUD with minimap
+tyre smoke / skid / spark / debris FX, a full instrument HUD with minimap
 and delta, photo mode, gamepad rumble, and a C++/Rust tyre kernel that upgrades
 to wasm when you build it.
 
@@ -50,7 +65,7 @@ The earlier venues remain at `?coast`, `?motorway`, `?tema` and `?coastal`.
 | Hop / stunt jump | `J` or `Enter` | Barrel roll | `Q` / `E` |
 | Frontflip (hold) | `J` | Backflip (hold) | `K` |
 | Rewind (hold) | `T` | Horn | `H` |
-| Light pack | `L` | Impact blood | `G` |
+| Light pack | `L` | Voice on/off | `N` |
 | Telemetry | `F` | | |
 
 Cameras cycle **CHASE → FAR → COCKPIT → HOOD → HYPER LOW → DRONE** (`P` still

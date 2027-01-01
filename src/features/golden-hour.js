@@ -11,7 +11,7 @@ export const order = -20;
 const TWO_PI = Math.PI * 2;
 
 export function install(ctx) {
-  if (ctx.world?.studio) return; // ZonderTech Island brings its own lighting (island-show.js)
+  if (ctx.world?.studio || ctx.world?.cinematic) return; // ZonderTech Island brings its own lighting (island-show.js)
   const { scene, sky, sun, sunDir, hemi, world, renderer } = ctx;
   const reduced = ctx.reducedMotion?.matches;
   const low = ctx.low || ctx.mobile;

@@ -6,7 +6,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
    1. bloom in HDR (before tone mapping) for the sun, lamps, containers and paint
    2. screen-space crepuscular rays from the real sun direction (god rays)
    3. after OutputPass: chromatic aberration, anamorphic streaks, S-curve grade,
-      speed-driven radial blur, vignette, film grain, lens water, impact blood
+      speed-driven radial blur, vignette, film grain, lens water, impact vignette
    4. a per-frame drive bus so HUD/FX/camera all read the same values
   Every uniform is smoothed, so scrubbing speed never pops.
 */
@@ -52,12 +52,10 @@ const GodRaysShader = {
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
-    tSplat: { value: null },
     uTime: { value: 0 },
     uSpeed: { value: 0 },
     uBoost: { value: 0 },
     uWet: { value: 0 },
-    uBlood: { value: 0 },
     uHurt: { value: 0 },
     uSun: { value: new T.Vector2(0.5, 0.85) },
     uSunVis: { value: 0 },
@@ -71,8 +69,8 @@ const GradeShader = {
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform sampler2D tSplat;
-    uniform float uTime, uSpeed, uBoost, uWet, uBlood, uHurt, uSunVis, uSat, uVignette, uFlash, uBlur, uGrain;
+    uniform sampler2D tDiffuse;
+    uniform float uTime, uSpeed, uBoost, uWet, uHurt, uSunVis, uSat, uVignette, uFlash, uBlur, uGrain;
     uniform vec2 uSun;
     varying vec2 vUv;
 
@@ -120,19 +118,8 @@ const GradeShader = {
         col += vec3(0.55, 0.68, 0.8) * drop * 0.16;
       }
 
-      // blood on the visor: impact splatter that clings and slides
-      if (uBlood > 0.001) {
-        vec2 suv = uv;
-        suv.y -= uTime * 0.012 * uBlood;
-        float s = texture2D(tSplat, suv * 1.02).r;
-        float s2 = texture2D(tSplat, suv * 2.6 + vec2(0.31, 0.77)).r;
-        float m = clamp(s * 1.15 + s2 * 0.5, 0.0, 1.0) * uBlood;
-        col = mix(col, vec3(0.32, 0.012, 0.02), smoothstep(0.34, 0.92, m));
-        col = mix(col, vec3(0.62, 0.03, 0.04), smoothstep(0.62, 1.0, m) * 0.5);
-        col *= 1.0 - smoothstep(0.1, 0.8, m) * 0.35;
-      }
-      // damage vignette
-      col = mix(col, vec3(0.42, 0.02, 0.02), uHurt * smoothstep(0.15, 0.62, r2) * 0.75);
+      // impact vignette (neutral, no red)
+      col *= 1.0 - uHurt * smoothstep(0.15, 0.62, r2) * 0.45;
 
       // exposure pops: nitro ignition, impacts, crossing the line
       col *= 1.0 + uFlash * 0.6;
@@ -145,29 +132,6 @@ const GradeShader = {
     }`,
 };
 
-function splatTexture() {
-  const s = 512;
-  const cv = document.createElement('canvas'); cv.width = cv.height = s;
-  const g = cv.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, s, s);
-  const blob = (x, y, r, a) => {
-    const grd = g.createRadialGradient(x, y, 0, x, y, r);
-    grd.addColorStop(0, `rgba(255,255,255,${a})`);
-    grd.addColorStop(0.55, `rgba(190,190,190,${a * 0.5})`);
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-  };
-  for (let i = 0; i < 16; i++) blob(Math.random() * s, Math.random() * s * 0.7, 20 + Math.random() * 90, 0.65 + Math.random() * 0.35);
-  // dripping runs
-  for (let i = 0; i < 22; i++) {
-    const x = Math.random() * s, y = Math.random() * s * 0.6;
-    g.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.4})`;
-    g.fillRect(x, y, 2 + Math.random() * 7, 40 + Math.random() * 220);
-  }
-  const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
-  return t;
-}
-
 export function install(ctx) {
   const { composer, camera, low, mobile } = ctx;
   const sunScreen = new T.Vector2(0.5, 0.8);
@@ -175,7 +139,7 @@ export function install(ctx) {
 
   // Drive bus: the rest of the game reads smoothed values from here.
   const drive = ctx.drive = {
-    speed: 0, boost: 0, blood: 0, hurt: 0, flash: 0, wet: 0, damage: 0, gore: true,
+    speed: 0, boost: 0, hurt: 0, flash: 0, wet: 0, damage: 0,
   };
 
   if (ctx.bloom) { ctx.bloom.strength = 0.72; ctx.bloom.radius = 0.85; ctx.bloom.threshold = 0.78; }
@@ -192,7 +156,6 @@ export function install(ctx) {
 
   const rays = new ShaderPass(GodRaysShader);
   const grade = new ShaderPass(GradeShader);
-  grade.uniforms.tSplat.value = splatTexture();
   grade.uniforms.uSun.value = sunScreen;
   rays.uniforms.uSun.value = sunScreen;
 
@@ -212,7 +175,6 @@ export function install(ctx) {
   ctx.on('impact', (strength) => {
     drive.hurt = Math.min(1, drive.hurt + strength * 0.5);
     drive.flash = Math.min(1.6, drive.flash + strength * 0.9);
-    if (drive.gore && strength > 0.34) drive.blood = Math.min(1, drive.blood + strength * 0.75);
   });
   ctx.on('finish', () => { flashHold = 1.2; });
   ctx.on('nitro', () => { drive.flash = Math.min(1.2, drive.flash + 0.4); });
@@ -251,7 +213,6 @@ export function install(ctx) {
     g.uSpeed.value = drive.speed;
     g.uBoost.value = drive.boost;
     g.uWet.value = drive.wet;
-    g.uBlood.value = drive.blood;
     g.uHurt.value = drive.hurt;
     g.uFlash.value = drive.flash;
     g.uSun.value.copy(sunScreen);
@@ -259,12 +220,9 @@ export function install(ctx) {
     g.uVignette.value = 0.32 + drive.speed * 0.14 + drive.boost * 0.08;
     g.uSat.value = 1.04 + drive.boost * 0.12;
 
-    // blood slowly dries / wipes; damage keeps a permanent tint
-    drive.blood = Math.max(0, drive.blood - dt * 0.035);
-    ctx.renderer.toneMappingExposure = 0.86 + drive.speed * 0.06;
+    // exposure follows speed
+    if (!ctx.world?.cinematic) ctx.renderer.toneMappingExposure = 0.86 + drive.speed * 0.06;
   });
 
   // keyboard + touch shortcuts handled by the HUD/controls features
-  ctx.wipeBlood = () => { drive.blood = 0; drive.hurt = 0; };
-  ctx.setGore = (on) => { drive.gore = !!on; if (!on) drive.blood = 0; };
 }

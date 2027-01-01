@@ -472,3 +472,7 @@ kbd {
   animation: punch .32s var(--ease);
 }
 .notice[hidden] { display: none; }
+
+/* photo-matched stages: let the scene be the hero */
+body.cinematic #menu { background: linear-gradient(90deg, rgba(8,10,14,.74) 0%, rgba(8,10,14,.34) 44%, rgba(8,10,14,0) 70%), linear-gradient(0deg, rgba(8,10,14,.62) 0%, rgba(8,10,14,0) 30%); }
+body.cinematic #speedlines { mix-blend-mode: screen; }

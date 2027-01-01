@@ -25,15 +25,15 @@ const features = Object.values(import.meta.glob('./features/*.js', { eager: true
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search), coastal = params.has('coastal'), low = params.has('low');
-// The Accra–Tema coastal expressway is the default venue; the legacy routes stay on their own URLs.
+// The photo-matched Accra–Tema expressway stage is the default venue; the legacy routes stay on their own URLs.
 const explicit = coastal ? null : tracks.find(t => params.has(t.id));
-const picked = coastal ? null : (explicit || (params.has('motorway') || params.has('tema') ? null : tracks.find(t => t.id === 'island')));
+const picked = coastal ? null : (explicit || (params.has('motorway') || params.has('tema') ? null : tracks.find(t => t.id === 'expressway')));
 const motorway = !coastal && !picked && !params.has('tema');
 const course = coastal ? 'coastal' : picked ? picked.id : motorway ? 'motorway' : 'tema';
 if (!motorway) $('#venue').textContent = coastal ? 'COASTAL TRIAL' : picked ? picked.venue : 'TEMA HARBOUR · 2 LAPS';
 for (const t of tracks) {
   // index.html already lists every venue; only add a route that is not in the markup.
-  if (document.querySelector(`#routes a[href="?${t.id}"]`)) continue;
+  if (t.id === 'coast' || document.querySelector(`#routes a[href="?${t.id}"]`)) continue; // ?coast stays as a legacy URL
   const a = document.createElement('a'); a.href = '?' + t.id; a.textContent = t.name;
   $('#quality').before(a, ' · ');
 }
@@ -158,7 +158,8 @@ if (meeting) meeting.notice.onclick = restart;
 
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(), up = new THREE.Vector3();
 function updateCamera(dt) {
-  if (ctx.freeCam && ctx.freeCam(dt)) return;
+  // keep the chase camera in step so handing back never flies in from a stale spot
+  if (ctx.freeCam && ctx.freeCam(dt)) { camPos.copy(camera.position); return; }
   const cs = selected.camScale || 1;
   if (!running) {
     const at = ctx.showroom || vehicle.pos;
