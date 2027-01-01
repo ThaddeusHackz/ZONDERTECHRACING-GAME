@@ -3,7 +3,13 @@ import * as THREE from 'three';
 // and Asphalt-style perfect-timing nitro (tap, then tap again inside the window).
 const DEFAULT_GEARS = [-3.2, 0, 3.4, 2.3, 1.7, 1.32, 1.06, 0.88];
 const IDLE = 700, NITRO_WINDOW = 1.2, PERFECT_MIN = 0.6, PERFECT_MAX = 0.85;
-function tyre(slip, peak) {
+// The tyre curve is swappable: src/features/native-core.js installs the wasm
+// kernel when public/vehicle_core.wasm is built, and the JS path otherwise.
+// Both implement the same Pacejka-lite curve (native/vehicle_core.cpp / .rs).
+let tyreKernel = null;
+export function setTyreKernel(fn) { tyreKernel = typeof fn === 'function' ? fn : null; }
+export function tyre(slip, peak) {
+  if (tyreKernel) return tyreKernel(slip, peak);
   const B = 10 / peak, C = 1.5, E = 0.95;
   return Math.sin(C * Math.atan(B * slip - E * (B * slip - Math.atan(B * slip))));
 }

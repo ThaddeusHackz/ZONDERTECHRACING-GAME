@@ -3,39 +3,214 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0f1a" />
-  <title>ZonderTech Racing — Accra–Tema</title>
+  <meta name="theme-color" content="#080a0e" />
+  <meta name="description" content="ZonderTech Racing — Accra–Tema Coastal Expressway. A golden-hour browser racer built with Three.js." />
+  <title>ZonderTech Racing · Accra–Tema Coastal Expressway</title>
   <link rel="icon" href="./logo.svg" />
+  <link rel="preload" href="./src/style.css" as="style" />
   <link rel="stylesheet" href="./src/style.css" />
   <link rel="stylesheet" href="./src/launch.css" />
 </head>
 <body>
-  <main id="menu" aria-label="Garage">
-    <img id="logo" src="./logo.svg" alt="" />
-    <h1>ZONDERTECH <span>RACING</span></h1>
-    <div style="letter-spacing:2px;text-align:center;font-weight:800;color:#ffce50" id="venue">ACCRA–TEMA  /  N1 · 2 LAPS</div>
-    <div id="routes"><a href="?motorway">Motorway</a> · <a href="?tema">Tema Harbour</a> · <a href="?coastal">Coastal Trial</a> · <a style="color:white" id="quality" href="?low">Performance mode</a></div>
-    <div class="tune"><label>Paint <input type="color" id="paint" value="#e76b24"></label> <label>Rivals <select id="pace"><option value="0.74">Club</option><option value="1" selected>Pro</option><option value="1.14">Elite</option></select></label> <span id="career"></span></div>
-    <div id="garage" aria-label="Select a vehicle"></div>
-    <p class="hint">W/S throttle/brake · A/D steer · Space drift · Shift nitro (tap twice, second in blue) · C camera · R reset</p>
-    <p class="hint touchHint">Auto throttle · Hold brake to reverse · Tap nitro again in the blue zone</p>
-    <button id="start" type="button" disabled>START ENGINE</button>
-    <p id="loading" role="status">Preparing the garage…</p>
-    <noscript>Enable JavaScript to drive.</noscript>
+  <!-- ────────────────────────────────────────────── garage / main menu ── -->
+  <main id="menu">
+    <div class="menu-shade" aria-hidden="true"></div>
+    <div class="menu-frame">
+      <header class="brand">
+        <div class="brand-lock">
+          <img id="logo" src="./logo.svg" alt="" />
+          <div>
+            <h1>ZONDERTECH <span>RACING</span></h1>
+            <p class="venue" id="venue">ACCRA–TEMA · N1 COASTAL EXPRESSWAY</p>
+          </div>
+        </div>
+        <nav id="routes" aria-label="Routes">
+          <a href="?coast">Coastal Expressway</a>
+          <a href="?motorway">Motorway</a>
+          <a href="?tema">Tema Harbour</a>
+          <a href="?coastal">Coastal Trial</a>
+          <a id="quality" href="?coast&low">Performance mode</a>
+        </nav>
+        <div class="menu-meta">
+          <div class="tune">
+            <label>Paint <input type="color" id="paint" value="#e2622a" /></label>
+            <label>Rivals
+              <select id="pace">
+                <option value="0.74">Club</option>
+                <option value="1" selected>Pro</option>
+                <option value="1.14">Elite</option>
+              </select>
+            </label>
+            <span id="career" class="career">0 XP</span>
+          </div>
+          <button id="settings-toggle" class="ghost" type="button">Setup</button>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">BIOME 01 · GOLDEN HOUR · 4 LANES</span>
+          <h2>Salt air.<br /><em>Full throttle.</em></h2>
+          <p>Two laps of the Accra–Tema coastal expressway: breakwater on your left, Tema port cranes ahead, the skyline on your shoulder. Traffic is real. The sun is in your eyes.</p>
+          <ul class="hero-keys">
+            <li><kbd>W</kbd><kbd>S</kbd> throttle / brake</li>
+            <li><kbd>A</kbd><kbd>D</kbd> steer</li>
+            <li><kbd>Space</kbd> drift</li>
+            <li><kbd>Shift</kbd> nitro</li>
+            <li><kbd>C</kbd> camera</li>
+            <li><kbd>P</kbd> photo</li>
+            <li><kbd>Esc</kbd> pause</li>
+          </ul>
+        </div>
+        <div class="hero-cta">
+          <button id="start" type="button" disabled>START ENGINE</button>
+          <p class="hint" id="loading" role="status">Preparing the garage…</p>
+          <p class="hint touchHint">Auto throttle · hold brake to reverse · tap nitro again in the blue zone</p>
+        </div>
+      </section>
+
+      <section id="garage" aria-label="Select a vehicle"></section>
+
+      <footer class="menu-foot">
+        <span>Three.js · WebGL2 · procedural Ghana kit</span>
+        <span id="fleet-count">24 vehicles</span>
+        <noscript>Enable JavaScript to drive.</noscript>
+      </footer>
+    </div>
   </main>
-  <div id="dash" hidden><div id="wheel">✥</div><output id="readout"></output></div>
+
+  <!-- ───────────────────────────────────────────────────── in-race HUD ── -->
   <div id="hud" hidden>
-    <div id="speed">0</div><div id="unit">KM/H</div>
-    <div id="gear">N</div>
-    <div id="nitroBar"><div id="nitroFill"></div></div>
-    <div id="nitroWin"><div id="sweet"></div><div id="marker"></div></div>
+    <div id="hud-vignette" aria-hidden="true"></div>
+
+    <div class="hud-top-left">
+      <div class="card pos">
+        <span class="label">POSITION</span>
+        <strong id="posbig">P4</strong>
+        <span class="sub" id="possub">of 4 · LAP 1/2</span>
+      </div>
+      <div class="card best">
+        <span class="label">BEST LAP</span>
+        <strong id="bestlap">—:——.———</strong>
+        <span class="sub" id="delta">—</span>
+      </div>
+    </div>
+
+    <div id="lap" role="status">LAP 1/2</div>
+
+    <div class="hud-top-right">
+      <canvas id="minimap" width="190" height="190" aria-label="Minimap"></canvas>
+      <div class="chips">
+        <span class="chip" id="chip-weather">DRY</span>
+        <span class="chip" id="chip-cam">CHASE</span>
+        <span class="chip" id="chip-quality">HIGH</span>
+      </div>
+    </div>
+
+    <div class="hud-bottom-left">
+      <div id="drift" class="drift"></div>
+      <div class="dmg" title="Damage">
+        <span class="label">DAMAGE</span>
+        <div class="dmg-bar"><i id="dmgfill"></i></div>
+      </div>
+      <div class="toasts" id="toasts"></div>
+    </div>
+
+    <div class="hud-cluster">
+      <svg class="tach" viewBox="0 0 220 130" aria-hidden="true">
+        <defs>
+          <linearGradient id="tachGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#28e0ff" />
+            <stop offset="55%" stop-color="#ffd166" />
+            <stop offset="100%" stop-color="#ff4b2b" />
+          </linearGradient>
+          <filter id="tachGlow"><feGaussianBlur stdDeviation="2.4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+        </defs>
+        <path d="M20 118 A90 90 0 0 1 200 118" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10" stroke-linecap="round" />
+        <path id="tach-arc" d="M20 118 A90 90 0 0 1 200 118" fill="none" stroke="url(#tachGrad)" stroke-width="10"
+          stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="283" filter="url(#tachGlow)" />
+        <g id="tach-needle" transform="rotate(-90 110 118)">
+          <line x1="110" y1="118" x2="110" y2="40" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="110" cy="118" r="5" fill="#fff" />
+        </g>
+        <text x="14" y="126" class="tach-tick">0</text>
+        <text x="196" y="126" class="tach-tick" text-anchor="end">8</text>
+      </svg>
+      <div class="readout">
+        <div class="speed"><span id="speed">0</span><small id="unit">KM/H</small></div>
+        <div class="gear"><span class="label">GEAR</span><strong id="gear">N</strong></div>
+      </div>
+      <div class="nitro">
+        <div id="nitroBar" class="nitro-track"><i id="nitroFill"></i></div>
+        <div id="nitroWin" class="nitro-window"><span id="sweet"></span><b id="marker"></b></div>
+        <span class="label nitro-label">NITRO</span>
+      </div>
+    </div>
+
+    <div id="flash" aria-live="polite"></div>
+    <div id="fps" class="fps"></div>
   </div>
-  <div id="lap"></div>
-  <div id="flash"></div>
+
+  <!-- ───────────────────────────────────────── cockpit / instrument view ── -->
+  <div id="dash" hidden>
+    <div id="wheel">✥</div>
+    <output id="readout"></output>
+  </div>
+
+  <!-- ────────────────────────────────────────────── pause / setup panel ── -->
+  <div id="pause" hidden>
+    <div class="panel">
+      <h3>Race control</h3>
+      <label class="row"><span>Impact blood</span><input type="checkbox" id="opt-gore" checked /></label>
+      <label class="row"><span>Camera shake</span><input type="checkbox" id="opt-shake" checked /></label>
+      <label class="row"><span>Show FPS</span><input type="checkbox" id="opt-fps" /></label>
+      <label class="row"><span>Motion blur</span><input type="checkbox" id="opt-blur" checked /></label>
+      <label class="row"><span>Grain</span><input type="checkbox" id="opt-grain" checked /></label>
+      <div class="panel-actions">
+        <button id="resume" type="button">RESUME</button>
+        <button id="restart" type="button" class="ghost">RESTART</button>
+        <a id="quit" class="ghost" href="?coast">GARAGE</a>
+      </div>
+      <p class="tiny">Keyboard: Esc resume · R restart · C camera · P photo · G blood · F FPS</p>
+    </div>
+  </div>
+
+  <!-- ───────────────────────────────────────────────────── race results ── -->
+  <div id="results" hidden>
+    <div class="panel results">
+      <span class="eyebrow">ACCRA–TEMA · 2 LAPS</span>
+      <h3 id="result-place">P1</h3>
+      <dl>
+        <div><dt>Race time</dt><dd id="result-time">—</dd></div>
+        <div><dt>Best lap</dt><dd id="result-best">—</dd></div>
+        <div><dt>Drift banked</dt><dd id="result-drift">—</dd></div>
+        <div><dt>XP</dt><dd id="result-xp">—</dd></div>
+      </dl>
+      <div class="panel-actions">
+        <button id="again" type="button">RACE AGAIN</button>
+        <a class="ghost" href="?coast">GARAGE</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ──────────────────────────────────────────────────── cinematic bars ── -->
+  <div id="cinema" aria-hidden="true">
+    <div class="bar top"></div>
+    <div class="bar bottom"></div>
+    <div class="title"><span>ZONDERTECH RACING</span><b>COASTAL EXPRESSWAY</b><em>Accra → Tema · N1</em></div>
+  </div>
+
+  <div id="flash-screen" aria-hidden="true"></div>
+
   <div id="touch" hidden>
     <div class="tl"><button data-k="left" aria-label="Steer left">&#9664;</button><button data-k="right" aria-label="Steer right">&#9654;</button></div>
-    <div class="tr"><button data-k="handbrake">DRIFT</button><button data-k="brake">BRAKE</button><button data-k="nitro" class="n">NITRO</button></div>
+    <div class="tr">
+      <button data-k="handbrake">DRIFT</button>
+      <button data-k="brake">BRAKE</button>
+      <button data-k="nitro" class="n">NITRO</button>
+    </div>
   </div>
+
   <script type="module" src="./src/boot.js"></script>
 </body>
 </html>

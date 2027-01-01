@@ -1,31 +1,18 @@
-/* An author display rule (notably #menu's flex) wins over the browser's hidden rule. */
-[hidden] { display: none !important; }
-#start:disabled { opacity: .6; cursor: progress; }
-#loading { max-width: 42ch; text-align: center; font-size: 14px; }
-#menu { overflow-y: auto; touch-action: pan-y; justify-content: safe center; }
-#menu > * { flex-shrink: 0; }
-#garage { touch-action: pan-x pan-y; overscroll-behavior-inline: contain; }
-#touch .tl, #touch .tr { bottom: max(12px, env(safe-area-inset-bottom)); gap: clamp(4px, 1vw, 12px); }
-#touch .tl { left: max(8px, env(safe-area-inset-left)); }
-#touch .tr { right: max(8px, env(safe-area-inset-right)); }
-#touch button, #touch button.n { width: clamp(46px, 15vw, 82px); height: clamp(46px, 15vw, 82px); font-size: clamp(10px, 2.6vw, 14px); }
-#menu button:focus-visible, #touch button:focus-visible { outline: 3px solid #8cefff; outline-offset: 3px; }
-.touchHint { display: none; }
-@media (pointer: coarse) {
-  .hint { display: none; }
-  .touchHint { display: block; }
-  #hud { top: 48px; bottom: auto; right: 12px; }
-  #nitroBar, #nitroWin { width: min(38vw, 165px); }
+/* Launch surface: the boot status line and the camera "starting" pulse.
+   All racing UI lives in style.css; this file only styles the pre-render state. */
+#loading {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .22) 50%, transparent 80%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: rgba(244, 217, 176, .78);
+  animation: sweepText 1.9s linear infinite;
 }
-@media (max-width: 680px), (max-height: 500px) {
-  #menu { gap: 10px; padding: 12px; }
-  #menu h1 { text-align: center; letter-spacing: .06em; font-size: clamp(20px, 5vw, 30px); }
-  #logo { width: 56px; height: 56px; }
-  #lap { font-size: 12px; text-align: center; letter-spacing: 0; white-space: normal; width: 95%; top: 8px; }
-  #start { font-size: 16px; padding: 14px 28px; }
-  #board { left: 8px; font-size: 11px; }
+@keyframes sweepText { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+body.starting #menu .menu-frame { animation: launchPulse .9s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes launchPulse {
+  0% { transform: scale(1); filter: blur(0); opacity: 1; }
+  100% { transform: scale(1.06); filter: blur(6px); opacity: 0; }
 }
-@media (max-height: 500px) { #logo, .hint, .touchHint { display: none; } #speed { font-size: 36px; } #gear { font-size: 22px; } }
-#routes,.tune{text-align:center;font:600 13px system-ui;color:#fff}#routes a{color:white}#routes a[aria-current]{color:#ffce50;text-decoration:none}.tune input{vertical-align:middle;width:35px}.tune select{background:#132339;color:white;padding:4px}#career{color:#82efd2}
-#dash{position:fixed;bottom:0;left:0;right:0;height:22vh;pointer-events:none;z-index:1;background:linear-gradient(170deg,#354152,#09111e 45%);border-top:4px solid #68747e;border-radius:40% 40% 0 0;text-align:center}#readout{display:inline-block;margin-top:3vh;background:#030a11;border-bottom:2px solid #15ebbb;padding:6px;color:#bcfff6;font:bold clamp(10px,2vw,22px) monospace}#wheel{position:absolute;left:calc(50% - 16vh);top:10vh;width:28vh;height:28vh;line-height:22vh;font-size:19vh;color:#475361;border:2vh solid #101318;border-radius:50%}
-#hud{z-index:2}

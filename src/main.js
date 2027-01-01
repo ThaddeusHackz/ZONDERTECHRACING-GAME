@@ -25,11 +25,15 @@ const features = Object.values(import.meta.glob('./features/*.js', { eager: true
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search), coastal = params.has('coastal'), low = params.has('low');
-const picked = coastal ? null : tracks.find(t => params.has(t.id));
+// The Accra–Tema coastal expressway is the default venue; the legacy routes stay on their own URLs.
+const explicit = coastal ? null : tracks.find(t => params.has(t.id));
+const picked = coastal ? null : (explicit || (params.has('motorway') || params.has('tema') ? null : tracks.find(t => t.id === 'coast')));
 const motorway = !coastal && !picked && !params.has('tema');
 const course = coastal ? 'coastal' : picked ? picked.id : motorway ? 'motorway' : 'tema';
 if (!motorway) $('#venue').textContent = coastal ? 'COASTAL TRIAL' : picked ? picked.venue : 'TEMA HARBOUR · 2 LAPS';
 for (const t of tracks) {
+  // index.html already lists every venue; only add a route that is not in the markup.
+  if (document.querySelector(`#routes a[href="?${t.id}"]`)) continue;
   const a = document.createElement('a'); a.href = '?' + t.id; a.textContent = t.name;
   $('#quality').before(a, ' · ');
 }
@@ -94,7 +98,7 @@ const emit = (name, ...args) => { for (const fn of hooks[name] || []) fn(...args
 const ctx = {
   scene, camera, renderer, sky, sun, sunDir, hemi, world, meeting, params, low, mobile, course, reducedMotion, profile, refreshEnv, tracks,
   composer: null, bloom: null, freeCam: null, showroom: null, paused: false, camMode: 0, running: false, wet: 0,
-  get vehicle() { return vehicle; }, get car() { return car; }, get selected() { return selected; }, get pace() { return pace.value; },
+  get vehicle() { return vehicle; }, get car() { return car; }, get selected() { return selected; }, get pace() { return pace.value; }, emit,
   on(name, fn) { (hooks[name] ??= []).push(fn); }, restart: () => restart()
 };
 
@@ -144,11 +148,13 @@ $('#start').onclick = () => {
   if (mobile && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
 };
 function restart() { vehicle = new Vehicle(world, selected); vehicle.reset(world.spawn); meeting?.race.reset(); remainder = 0; emit('restart'); }
+// ?auto drops straight into the race (handy for previews and screenshots).
+if (params.has('auto')) setTimeout(() => { if (!running) $('#start').click(); }, 500);
 if (meeting) meeting.notice.onclick = restart;
 
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(), up = new THREE.Vector3();
 function updateCamera(dt) {
-  if (ctx.freeCam) return ctx.freeCam(dt);
+  if (ctx.freeCam && ctx.freeCam(dt)) return;
   const cs = selected.camScale || 1;
   if (!running) {
     const at = ctx.showroom || vehicle.pos;
