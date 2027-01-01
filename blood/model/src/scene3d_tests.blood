@@ -75,3 +75,27 @@ test "the centroid depth of a triangle is the mean of its corners along forward"
     let t = Tri { a: v3(0.0, 0.0, 3.0), b: v3(0.0, 0.0, 6.0), c: v3(0.0, 0.0, 9.0), color: 0 }
     assert near(Tri.depth(c, t), 6.0)
 }
+
+fn close(a: f64, b: f64) -> bool {
+    let d = a - b
+    d < 1.0e-9 && d > -1.0e-9
+}
+
+test "right and up are unit vectors, also for a steep downward pitch" {
+    let c = Camera.new(v3(0.0, 1300.0, 0.0), 0.0, -1.5, 0.9, 1.0)
+    let r = Camera.right(c)
+    let u = Camera.up(c)
+    assert close(dot3(r, r), 1.0)
+    assert close(dot3(u, u), 1.0)
+    assert close(dot3(r, u), 0.0)
+}
+
+test "a point 100 m to the side of a steep overhead camera lands well inside the frame" {
+    let c = Camera.new(v3(0.0, 1300.0, 0.0), 0.0, -1.5, 0.9, 1.0)
+    let a = Camera.project(c, v3(100.0, 0.0, 0.0))
+    let b = Camera.project(c, v3(0.0, 0.0, 100.0))
+    assert a.visible
+    assert b.visible
+    assert std.f64.hypot(a.x, b.y) > 0.1
+    assert std.f64.hypot(a.x, a.y) > 0.1
+}

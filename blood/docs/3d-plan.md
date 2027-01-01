@@ -49,6 +49,8 @@ The Blood window currently draws only 2D panels. Nothing in the 3D scene exists 
    - **4b. Done in code.** Arc-length table (`arc_table`, `point_at`, `tangent_at`, ported from three.js `getLengths`, `getUtoTmapping` and `getTangentAt`) and the 800-segment road ribbon (`ribbon`, `road`). Tests pin three.js values. The road texture (centre dashes) is not ported, so it is flat asphalt.
    - **4c. Done in code.** The window spawns the car at the JavaScript spawn (x = 120, heading 0) on the loop and draws the ribbon within 160 m of the car (`motorway3d.near`). Limits: the car has no walls, so it can drive off the road onto the grass; the per-frame cost is unmeasured; the window is not run here.
    - **4d. Next.** Corridor posts and lamps along the loop (`corridor` in `src/motorway.js`), then the remaining JS scene parts.
+- **Preview (no window needed).** `blood/preview` prints the projected scene from the real model code; `blood/preview/render.py` rasterizes it to PNG in `blood/preview/out/`. It shows a chase frame and a top-down overview of the loop. It is not the real window (no UI chrome, no sky), and it is not a test.
+- **Camera fix.** `Camera.right` and `Camera.up` were not unit length, so they shrank as pitch steepened. The overview collapsed into a 14-pixel area. They are now normalised, with two regression tests.
    - Then harbour, trackside, circuit, sky and the remaining props.
 
 ## Open questions

@@ -1,0 +1,48 @@
+/// Prints the frames as text: a header `FRAME name width height`, then one line per visible triangle:
+/// `x1 y1 x2 y2 x3 y3 r g b` in pixels (y down), back to front.
+namespace preview
+
+fn channel(color: u64, shift: u64) -> u64 {
+    (color / shift) % 256
+}
+
+fn px(q: scene3d.Proj, w: f64, h: f64) -> str {
+    "${((q.x + 1.0) * 0.5 * w)} ${((1.0 - q.y) * 0.5 * h)}"
+}
+
+fn frame(name: str, cam: scene3d.Camera, tris: Vec<scene3d.Tri>, w: f64, h: f64) needs { std.os.Libc } fails { std.os.Errno } {
+    std.os.print("FRAME ${name} ${w} ${h}\n")?
+    let vis = scene3d.sorted_visible(cam, tris)
+    for i in 0..vis.len() {
+        let t = vis[i]
+        let a = scene3d.Camera.project(cam, t.a)
+        let b = scene3d.Camera.project(cam, t.b)
+        let c = scene3d.Camera.project(cam, t.c)
+        std.os.print("${px(a, w, h)} ${px(b, w, h)} ${px(c, w, h)} ${channel(t.color, 65536)} ${channel(t.color, 256)} ${channel(t.color, 1)}\n")?
+    }
+}
+
+pub fn main() -> u8 needs { std.os.Libc } fails { std.os.Errno } {
+    let g = fleet.garage()
+    let spawn_x = 120.0
+    let road = motorway3d.road()
+    let car = car3d.place(car3d.local_tris(g[0]), 0.0, scene3d.v3(spawn_x, 0.0, 0.0))
+
+    // Chase view, as the window draws it: 7 m behind the car, 700 x 220 panel.
+    let near_road = motorway3d.near(road, spawn_x, 0.0, 160.0)
+    let chase_tris = near_road
+    for t in car {
+        chase_tris.push(t)
+    }
+    let chase_cam = scene3d.Camera.new(scene3d.v3(spawn_x, 2.8, -7.0), 0.0, -0.3, 0.9, 700.0 / 220.0)
+    frame("chase", chase_cam, chase_tris, 700.0, 220.0)?
+
+    // Overview of the whole loop from above, square.
+    let over_tris = motorway3d.road()
+    for t in car3d.place(car3d.local_tris(g[0]), 0.0, scene3d.v3(spawn_x, 0.0, 0.0)) {
+        over_tris.push(t)
+    }
+    let over_cam = scene3d.Camera.new(scene3d.v3(0.0, 1300.0, 0.0), 0.0, -1.5, 0.9, 1.0)
+    frame("overview", over_cam, over_tris, 800.0, 800.0)?
+    0
+}

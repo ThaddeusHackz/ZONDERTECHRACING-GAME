@@ -57,15 +57,21 @@ pub fn Camera.forward(c: Camera) -> V3 {
     v3(std.f64.sin(c.yaw) * std.f64.cos(c.pitch), std.f64.sin(c.pitch), std.f64.cos(c.yaw) * std.f64.cos(c.pitch))
 }
 
+/// Scales a vector to unit length.
+fn unit3(v: V3) -> V3 {
+    let len = std.f64.pow(dot3(v, v), 0.5)
+    scale3(v, 1.0 / len)
+}
+
 /// Unit right vector of the camera: forward x world up, so it stays level with the ground.
 /// Undefined when pitch is exactly +-90 degrees.
 pub fn Camera.right(c: Camera) -> V3 {
-    cross3(Camera.forward(c), v3(0.0, 1.0, 0.0))
+    unit3(cross3(Camera.forward(c), v3(0.0, 1.0, 0.0)))
 }
 
 /// Unit up vector of the camera, perpendicular to forward and right.
 pub fn Camera.up(c: Camera) -> V3 {
-    cross3(Camera.right(c), Camera.forward(c))
+    unit3(cross3(Camera.right(c), Camera.forward(c)))
 }
 
 /// A projected point: normalised device x and y (in [-1, 1] across the frame when `visible`),

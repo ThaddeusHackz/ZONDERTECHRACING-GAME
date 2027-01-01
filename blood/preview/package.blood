@@ -1,0 +1,11 @@
+/// Offline preview. Projects the real model scene (road, car) with the model's camera and sort,
+/// and prints the screen triangles. `preview/render.py` rasterizes them into PNG files.
+Package {
+    name: "zondertech-preview"
+    src: "src"
+    entry: "preview.main"
+    ffi: Ffi {}
+    deps: [
+        Dep { name: "zondertech-model", source: .Path { path: "../model" }, allow_ffi: true },
+    ]
+}
