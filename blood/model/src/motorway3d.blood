@@ -1,0 +1,69 @@
+/// Motorway loop route (slice 4 in `blood/docs/3d-plan.md`), ported from `src/motorway.js`.
+/// The JavaScript game builds a closed centripetal Catmull-Rom curve (three.js default) through
+/// 14 control points on the ground plane. `route_point` ports three's `CatmullRomCurve3.getPoint`
+/// exactly, indexed by the curve parameter t in [0, 1). Unlike `getPointAt`, it does not reparam
+/// by arc length, so evenly spaced t values are not evenly spaced in metres.
+namespace motorway3d
+
+const POINTS: u64 = 14
+
+/// Control points (x, z) in the same order as `src/motorway.js`. y is always 0.
+fn control(i: u64) -> scene3d.V3 {
+    let xs = [120.0f64, 120.0f64, 105.0f64, 40.0f64, -80.0f64, -146.0f64, -152.0f64, -115.0f64, -147.0f64, -147.0f64, -70.0f64, 42.0f64, 120.0f64, 120.0f64]
+    let zs = [0.0f64, 280.0f64, 465.0f64, 560.0f64, 560.0f64, 469.0f64, 245.0f64, 30.0f64, -215.0f64, -415.0f64, -529.0f64, -514.0f64, -420.0f64, -240.0f64]
+    scene3d.v3(xs[i], 0.0, zs[i])
+}
+
+/// All control points, for building the loop.
+pub fn control_points() -> Vec<scene3d.V3> {
+    let out = Vec.with_capacity<scene3d.V3>(POINTS)
+    for i in 0..POINTS {
+        out.push(control(i))
+    }
+    out
+}
+
+/// One axis of a non-uniform Catmull-Rom segment, at local parameter w in [0, 1].
+/// Port of three's `CubicPoly.initNonuniformCatmullRom` followed by `calc`.
+fn axis(x0: f64, x1: f64, x2: f64, x3: f64, dt0: f64, dt1: f64, dt2: f64, w: f64) -> f64 {
+    let t1 = (x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1
+    let t2 = (x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2
+    let s1 = t1 * dt1
+    let s2 = t2 * dt1
+    let c0 = x1
+    let c1 = s1
+    let c2 = 0.0 - 3.0 * x1 + 3.0 * x2 - 2.0 * s1 - s2
+    let c3 = 2.0 * x1 - 2.0 * x2 + s1 + s2
+    c0 + c1 * w + c2 * w * w + c3 * w * w * w
+}
+
+/// Squared distance on the ground plane between two points.
+fn dist2(a: scene3d.V3, b: scene3d.V3) -> f64 {
+    let dx = a.x - b.x
+    let dz = a.z - b.z
+    dx * dx + dz * dz
+}
+
+/// Point on the closed centripetal loop at parameter t (wrapped into [0, 1)).
+pub fn route_point(t: f64) -> scene3d.V3 {
+    let tw = t - std.f64.floor(t)
+    let p = POINTS.to_f64() * tw
+    let seg = std.f64.floor(p)
+    let w = p - seg
+    let i = seg.to_u64()
+    let p0 = control((i + POINTS - 1) % POINTS)
+    let p1 = control(i % POINTS)
+    let p2 = control((i + 1) % POINTS)
+    let p3 = control((i + 2) % POINTS)
+    // Knot spacing for centripetal parameterization (alpha 0.25 on squared distance), with the
+    // same repeated-point guard as three.js.
+    let mut_dt0 = std.f64.pow(dist2(p0, p1), 0.25)
+    let mut_dt1 = std.f64.pow(dist2(p1, p2), 0.25)
+    let mut_dt2 = std.f64.pow(dist2(p2, p3), 0.25)
+    let dt1 = if mut_dt1 < 1.0e-4 { 1.0 } else { mut_dt1 }
+    let dt0 = if mut_dt0 < 1.0e-4 { dt1 } else { mut_dt0 }
+    let dt2 = if mut_dt2 < 1.0e-4 { dt1 } else { mut_dt2 }
+    let x = axis(p0.x, p1.x, p2.x, p3.x, dt0, dt1, dt2, w)
+    let z = axis(p0.z, p1.z, p2.z, p3.z, dt0, dt1, dt2, w)
+    scene3d.v3(x, 0.0, z)
+}

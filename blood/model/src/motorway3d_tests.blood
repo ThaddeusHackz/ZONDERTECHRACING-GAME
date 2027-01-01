@@ -1,0 +1,54 @@
+/// Tests for the motorway loop in `motorway3d.blood`. Reference values come from three.js 0.170
+/// `CatmullRomCurve3.getPoint` (centripetal, closed) on the same 14 control points.
+namespace motorway3d
+
+fn close(a: f64, b: f64) -> bool {
+    let d = a - b
+    d < 1.0e-6 && d > -1.0e-6
+}
+
+test "route passes through the first control point at t = 0" {
+    let p = route_point(0.0)
+    assert close(p.x, 120.0)
+    assert close(p.z, 0.0)
+}
+
+test "route matches three.js at t = 0.1" {
+    let p = route_point(0.1)
+    assert close(p.x, 118.59659812369526)
+    assert close(p.z, 360.2337742016685)
+}
+
+test "route matches three.js at t = 0.25" {
+    let p = route_point(0.25)
+    assert close(p.x, -19.903997184934017)
+    assert close(p.z, 572.0975903800177)
+}
+
+test "route matches three.js at t = 0.5" {
+    let p = route_point(0.5)
+    assert close(p.x, -115.0)
+    assert close(p.z, 30.0)
+}
+
+test "route matches three.js at t = 0.75" {
+    let p = route_point(0.75)
+    assert close(p.x, -14.242567050030159)
+    assert close(p.z, -533.1531201774982)
+}
+
+test "route matches three.js at t = 0.9" {
+    let p = route_point(0.9)
+    assert close(p.x, 124.9841353014786)
+    assert close(p.z, -317.32932938377286)
+}
+
+test "the loop closes: t near 1 is near the start, matching three.js" {
+    let p = route_point(0.99999999)
+    assert close(p.x, 120.0)
+    assert close(p.z, -0.000034894225265702516)
+}
+
+test "control_points has one entry per control point" {
+    assert control_points().len() == POINTS
+}

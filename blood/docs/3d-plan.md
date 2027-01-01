@@ -1,6 +1,6 @@
 # 3D scene plan (Blood port)
 
-Status: Option A chosen. Slice 1 done (camera, projection, painter's sort, tests in `blood/model`). Slice 2 done in code: the car from fleet dimensions (`car3d.blood`, tests) and a chase-camera view in the window, split over canvases. Slice 3 done in code: a flat road that scrolls past the car (`road3d.blood`, tests). The window build and rendering are not verified here. Slice 4 not started.
+Status: Option A chosen. Slice 1 done (camera, projection, painter's sort, tests in `blood/model`). Slice 2 done in code: the car from fleet dimensions (`car3d.blood`, tests) and a chase-camera view in the window, split over canvases. Slice 3 done in code: a flat road that scrolls past the car (`road3d.blood`, tests). Slice 4 started: the motorway loop route (`motorway3d.blood`, tests pinned to three.js values). The window build and rendering are not verified here.
 
 ## What the JavaScript game draws
 
@@ -45,6 +45,9 @@ The Blood window currently draws only 2D panels. Nothing in the 3D scene exists 
 2. **Done in code.** A car drawn from its fleet dimensions (boxes for body, wheels), on canvases in the window.
 3. **Done in code.** A flat road strip, straight along world Z, that scrolls past the car. Limits: the car can leave the road onto the grass, and road pieces just behind the camera can drop out where they cross the near plane.
 4. World props, atmosphere and the remaining JS scene parts, one slice at a time.
+   - **4a. Done in code.** Motorway loop centreline (`motorway3d.blood`): the 14 control points and the closed centripetal spline, ported from three.js `getPoint`. Tests pin values from three.js. Not yet used by the window.
+   - **4b. Next.** Motorway road ribbon and corridor posts along the loop, then wire the window to follow the loop instead of the straight road. Limit: three.js `getPointAt` spaces points by arc length. The port uses the raw curve parameter, so post spacing will differ until an arc-length table is added.
+   - Then harbour, trackside, circuit, sky and the remaining props.
 
 ## Open questions
 
