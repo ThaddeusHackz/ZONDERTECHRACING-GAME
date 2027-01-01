@@ -84,9 +84,9 @@ const VIEW_H: f64 = 220.0
 /// The canvas triangle budget (`ui.canvas.CTX_TRIS`).
 const TRIS_PER_CANVAS: u64 = 128
 
-/// Chase camera: seven metres behind the car (at the origin, facing its heading), looking down a little.
-fn view_camera(h: f64) -> scene3d.Camera {
-    let eye = scene3d.v3(0.0 - std.f64.sin(h) * 7.0, 2.8, 0.0 - std.f64.cos(h) * 7.0)
+/// Chase camera: seven metres behind the car at world (cx, cz), facing its heading, looking down a little.
+fn view_camera(h: f64, cx: f64, cz: f64) -> scene3d.Camera {
+    let eye = scene3d.v3(cx - std.f64.sin(h) * 7.0, 2.8, cz - std.f64.cos(h) * 7.0)
     scene3d.Camera.new(eye, h, -0.3, 0.9, VIEW_W / VIEW_H)
 }
 
@@ -124,9 +124,12 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let sel = s.sel
     let steer: f64 = (if s.right_held { 1.0 } else { 0.0 }) - (if s.left_held { 1.0 } else { 0.0 })
     let rev = s.car.rpm / s.car.redline
-    // The car stays at the origin; the camera follows it. Triangles are sorted back to front.
-    let cam = view_camera(s.car.heading)
-    let world = car3d.place(car3d.local_tris(s.garage[sel]), s.car.heading, scene3d.v3(0.0, 0.0, 0.0))
+    // The road and the car are in world space; the camera follows the car. Sorted back to front.
+    let cam = view_camera(s.car.heading, s.car.pos_x, s.car.pos_z)
+    let world = road3d.tris(s.car.pos_z)
+    for t in car3d.place(car3d.local_tris(s.garage[sel]), s.car.heading, scene3d.v3(s.car.pos_x, 0.0, s.car.pos_z)) {
+        world.push(t)
+    }
     let vis = scene3d.sorted_visible(cam, world)
     let n = vis.len()
     let chunks = (n + TRIS_PER_CANVAS - 1) / TRIS_PER_CANVAS
