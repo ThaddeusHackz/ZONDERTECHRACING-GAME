@@ -1,0 +1,197 @@
+/// The ZonderTech Racing window (phase 2). A garage list on the left, the selected vehicle's
+/// spec sheet and a live driving panel on the right. Pedals are hold-to-press; nitro is tap-to-press
+/// with the perfect-timing second tap, as in the JavaScript game.
+/// Physics runs at a fixed 120 Hz step, fed by wall-clock time in `on`.
+/// The clock starts on the first pointer move over the window (`ui.run` has no start hook).
+namespace app
+
+const STEP: f64 = 0.008333333333333333
+const MAX_FRAME: f64 = 0.25
+
+@derive(Copy, Eq) enum Msg {
+    Select(u64),
+    Throttle(bool),
+    Brake(bool),
+    Left(bool),
+    Right(bool),
+    Handbrake(bool),
+    Nitro(bool),
+    Reset,
+    Start,
+    Tick,
+}
+
+struct State {
+    garage: Vec<fleet.Spec>,
+    sel: u64,
+    car: vehicle.Vehicle,
+    throttle_held: bool,
+    brake_held: bool,
+    left_held: bool,
+    right_held: bool,
+    handbrake_on: bool,
+    nitro_held: bool,
+    last_ns: u64,
+    acc: f64,
+    ticking: bool,
+}
+
+/// Rounds to the nearest whole number for display.
+fn ru(x: f64) -> u64 {
+    std.f64.floor(x + 0.5).to_u64()
+}
+
+fn fresh_car(g: view Vec<fleet.Spec>, i: u64) -> vehicle.Vehicle {
+    vehicle.Vehicle.new(vehicle.tuning_of(g[i]))
+}
+
+pub fn initial_state() -> State {
+    let g = fleet.garage()
+    let car = fresh_car(g, 0)
+    State {
+        garage: g,
+        sel: 0,
+        car: car,
+        throttle_held: false,
+        brake_held: false,
+        left_held: false,
+        right_held: false,
+        handbrake_on: false,
+        nitro_held: false,
+        last_ns: 0,
+        acc: 0.0,
+        ticking: false,
+    }
+}
+
+/// Hold-to-press pedal: a pointer Down sends `down`, the matching Up sends `up`.
+fn pedal<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, label: str, style: ui.StyleId, down: Msg, up: Msg) {
+    v.row(key, ui.Box { h: .Fixed(52.0), align: .Center, justify: .Center, style: style }) { mut v =>
+        v.on_input_masked(ui.InputMask.of(.Down).with(.Up), { move ev =>
+            match ev.kind {
+                .Down { button: _, clicks: _ } => .Send(down.clone()),
+                .Up { button: _ } => .Send(up.clone()),
+                _ => .Pass,
+            }
+        })
+        v.label(label)
+    }
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(16.0) })
+    let panel = v.style(ui.Style { bg: .Some(t.surface), radius: 10.0, pad: ui.Insets.all(14.0) })
+    let title = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_SEMIBOLD) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    let picked = v.style(ui.Style { bg: .Some(t.border), radius: 6.0, pad: ui.Insets.xy(10.0, 6.0) })
+    let row = v.style(ui.Style { radius: 6.0, pad: ui.Insets.xy(10.0, 6.0) })
+    let pedal_style = v.style(ui.Style { bg: .Some(t.border), radius: 10.0 })
+    let big = v.style(ui.Style { font: ui.Font.sized(44.0, ui.FACE_SEMIBOLD) })
+
+    let sel = s.sel
+    let steer: f64 = (if s.right_held { 1.0 } else { 0.0 }) - (if s.left_held { 1.0 } else { 0.0 })
+    let rev = s.car.rpm / s.car.redline
+
+    v.row("root", ui.Box { h: .Fill, gap: 16.0, style: root }) { mut v =>
+        v.on_input_masked(ui.InputMask.of(.Move), { move ev =>
+            if s.ticking { .Pass } else { .Send(Msg.Start) }
+        })
+        v.col("garage", ui.Box { w: .Fixed(290.0), h: .Fill, gap: 4.0, style: panel }) { mut v =>
+            v.text("garage-title", "Garage", title)
+            v.scroll("list", ui.Box { h: .Fill, gap: 2.0 }) { mut v =>
+                for i in 0..s.garage.len() {
+                    let st = if i == sel { picked } else { row }
+                    v.row_ix(i, ui.Box { style: st, gap: 8.0 }) { mut v =>
+                        v.on_click(Msg.Select(i))
+                        v.col_ix(i, ui.Box { gap: 2.0 }) { mut v =>
+                            v.label(s.garage[i].name)
+                            v.text("cls${i}", s.garage[i].cls, muted)
+                        }
+                    }
+                }
+            }
+        }
+        v.col("main", ui.Box { h: .Fill, gap: 16.0 }) { mut v =>
+            v.row("top", ui.Box { gap: 16.0 }) { mut v =>
+                v.col("spec", ui.Box { gap: 6.0, style: panel }) { mut v =>
+                    v.text("spec-name", s.garage[sel].name, title)
+                    v.text("spec-cls", "${s.garage[sel].cls} · ${s.garage[sel].kind} · ${s.garage[sel].drivetrain}", muted)
+                    v.text("spec-mass", "Mass ${ru(s.garage[sel].mass)} kg · wheelbase ${s.garage[sel].wheelbase} m", muted)
+                    v.text("spec-power", "Torque ${ru(s.garage[sel].torque)} Nm · redline ${ru(s.garage[sel].redline)} rpm", muted)
+                    v.text("spec-stats", "Speed ${s.garage[sel].stat_speed} · Accel ${s.garage[sel].stat_accel} · Handling ${s.garage[sel].stat_handling}", muted)
+                    v.text("spec-wheels", "Axles ${s.garage[sel].axles.len()} · wheels ${fleet.wheel_count(s.garage[sel])}", muted)
+                }
+                v.col("drive", ui.Box { w: .Fill, gap: 8.0, style: panel }) { mut v =>
+                    v.text("speed", "${ru(s.car.speed_kmh())} km/h", big)
+                    v.text("gear", "Gear ${s.car.gear} · ${ru(s.car.rpm)} rpm", muted)
+                    ui.kit.progress_bar(mut v, "rpm", rev.to_f32(), 0.0, .Dark)
+                    v.text("nitro-label", "Nitro ${ru(s.car.nitro * 100.0)}%", muted)
+                    ui.kit.progress_bar(mut v, "nitro", s.car.nitro.to_f32(), 0.0, .Dark)
+                    if s.car.nitro_phase == 2 {
+                        v.text("flash", "PERFECT BOOST", muted)
+                    }
+                }
+            }
+            v.row("pedals", ui.Box { gap: 12.0, h: .Fixed(120.0) }) { mut v =>
+                pedal(mut v, "brake", "Brake", pedal_style, Msg.Brake(true), Msg.Brake(false))
+                pedal(mut v, "throttle", "Throttle", pedal_style, Msg.Throttle(true), Msg.Throttle(false))
+                pedal(mut v, "left", "Steer left", pedal_style, Msg.Left(true), Msg.Left(false))
+                pedal(mut v, "right", "Steer right", pedal_style, Msg.Right(true), Msg.Right(false))
+            }
+            v.row("extras", ui.Box { gap: 12.0 }) { mut v =>
+                pedal(mut v, "nitro", "Nitro (tap twice)", pedal_style, Msg.Nitro(true), Msg.Nitro(false))
+                pedal(mut v, "handbrake", "Handbrake", pedal_style, Msg.Handbrake(true), Msg.Handbrake(false))
+                v.button("reset", "Reset car", Msg.Reset)
+            }
+            v.text("steer", "Steer ${steer}", muted)
+        }
+    }
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Select(i) => {
+            s.sel = i
+            s.car = fresh_car(s.garage, i)
+        }
+        .Throttle(b) => s.throttle_held = b
+        .Brake(b) => s.brake_held = b
+        .Left(b) => s.left_held = b
+        .Right(b) => s.right_held = b
+        .Handbrake(b) => s.handbrake_on = b
+        .Nitro(b) => s.nitro_held = b
+        .Reset => s.car = fresh_car(s.garage, s.sel)
+        .Start => {
+            if !s.ticking {
+                s.ticking = true
+                cmds.after(std.time.millis(16), .Tick)
+            }
+        }
+        .Tick => {
+            let now = std.perf.now_ns()
+            if s.last_ns != 0 {
+                let frame = (now - s.last_ns).to_f64() / 1.0e9
+                s.acc += if frame > MAX_FRAME { MAX_FRAME } else { frame }
+                let inp = vehicle.Input {
+                    steer: (if s.right_held { 1.0 } else { 0.0 }) - (if s.left_held { 1.0 } else { 0.0 }),
+                    throttle: if s.throttle_held { 1.0 } else { 0.0 },
+                    brake: if s.brake_held { 1.0 } else { 0.0 },
+                    handbrake: s.handbrake_on,
+                    nitro: s.nitro_held,
+                }
+                while s.acc >= STEP {
+                    s.car.update(STEP, inp)
+                    s.acc -= STEP
+                }
+            }
+            s.last_ns = now
+            cmds.after(std.time.millis(16), .Tick)
+        }
+    }
+    move cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.run("ZonderTech Racing", 1040.0, 680.0, initial_state(), draw, on) }
+}

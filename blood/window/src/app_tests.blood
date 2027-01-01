@@ -1,0 +1,49 @@
+/// Headless tests for the window: messages go through `on`, and the layout runs through `draw`
+/// with `ui.FakeShell` and `ui.OutlineText`. No window or GPU is needed.
+namespace app
+
+test "selecting a garage entry rebuilds the model from that spec" {
+    let s = initial_state()
+    let _ = on(mut s, Msg.Select(10), ui.Cmds.new<Msg>())
+    assert s.sel == 10
+    assert s.car.mass == s.garage[10].mass
+    assert s.car.gear == 2
+}
+
+test "pedal messages set the held flags" {
+    let s = initial_state()
+    let _ = on(mut s, Msg.Throttle(true), ui.Cmds.new<Msg>())
+    assert s.throttle_held
+    let _ = on(mut s, Msg.Throttle(false), ui.Cmds.new<Msg>())
+    assert !s.throttle_held
+    let _ = on(mut s, Msg.Nitro(true), ui.Cmds.new<Msg>())
+    assert s.nitro_held
+    let _ = on(mut s, Msg.Handbrake(true), ui.Cmds.new<Msg>())
+    assert s.handbrake_on
+}
+
+test "reset puts the selected car back to a fresh model" {
+    let s = initial_state()
+    let _ = on(mut s, Msg.Select(3), ui.Cmds.new<Msg>())
+    s.car.vel_x = 20.0
+    let _ = on(mut s, Msg.Reset, ui.Cmds.new<Msg>())
+    assert s.car.vel_x == 0.0
+    assert s.sel == 3
+}
+
+test "the first pointer move starts the clock once" {
+    let s = initial_state()
+    let cmds = on(mut s, Msg.Start, ui.Cmds.new<Msg>())
+    assert s.ticking
+    assert cmds.len() == 1
+    let again = on(mut s, Msg.Start, ui.Cmds.new<Msg>())
+    assert again.len() == 0
+}
+
+test "the window lays out with the garage, spec sheet and driving panel" {
+    let s = initial_state()
+    let w = ui.Scene.open<Msg>(64, 1040.0, 680.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    assert w.node_count() > 50
+}

@@ -1,6 +1,0 @@
-/// ZonderTech Racing, Blood port. Phase 1: fleet data and driving model, with tests.
-Package {
-    name: "zondertech"
-    src: "."
-    entry: "parity.main"
-}

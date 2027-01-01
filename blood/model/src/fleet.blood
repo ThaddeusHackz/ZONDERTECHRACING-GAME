@@ -20,6 +20,7 @@ pub struct Spec {
     height: f64,
     mass: f64,
     wheelbase: f64,
+    drivetrain: str,
     torque: f64,
     grip: f64,
     cg_h: f64,

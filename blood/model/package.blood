@@ -1,0 +1,5 @@
+/// Fleet data and driving model for ZonderTech Racing. No native dependencies.
+Package {
+    name: "zondertech-model"
+    src: "src"
+}

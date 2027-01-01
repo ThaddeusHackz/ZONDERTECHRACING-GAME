@@ -1,5 +1,5 @@
-// Generates blood/src/fleet_data.blood from src/vehicles.js so the Blood garage uses the same numbers.
-// Usage: node tools/blood/gen-fleet.mjs > blood/src/fleet_data.blood
+// Generates blood/model/src/fleet_data.blood from src/vehicles.js so the Blood garage uses the same numbers.
+// Usage: node tools/blood/gen-fleet.mjs > blood/model/src/fleet_data.blood
 import { VEHICLES } from '../../src/vehicles.js';
 
 const DEFAULT_GEARS = [-3.2, 0, 3.4, 2.3, 1.7, 1.32, 1.06, 0.88];
@@ -27,7 +27,7 @@ VEHICLES.forEach((s, idx) => {
   out.push(`        id: ${str(s.id)}, name: ${str(s.name)}, cls: ${str(s.cls)}, kind: ${str(s.kind)},`);
   out.push(`        blueprint_ref: ${s.blueprintRef}, hero_ref: ${s.heroRef}, color: 0x${s.color.toString(16).padStart(6, '0')},`);
   out.push(`        length: ${num(s.dimensions.length)}, width: ${num(s.dimensions.width)}, height: ${num(s.dimensions.height)},`);
-  out.push(`        mass: ${num(s.mass)}, wheelbase: ${num(s.wheelbase)}, torque: ${num(s.torque)}, grip: ${num(s.grip)},`);
+  out.push(`        mass: ${num(s.mass)}, wheelbase: ${num(s.wheelbase)}, drivetrain: ${str(s.drivetrain)}, torque: ${num(s.torque)}, grip: ${num(s.grip)},`);
   out.push(`        cg_h: ${num(s.cgH || 0.48)}, steer: ${num(s.steer)}, tracked: ${s.tracked === true},`);
   out.push(`        gears: g${idx}, final_ratio: ${num(s.final || 3.6)}, redline: ${num(s.redline || 8200)}, drag: ${num(s.drag || 0.39)},`);
   out.push(`        stat_speed: ${s.stats.speed}, stat_accel: ${s.stats.accel}, stat_handling: ${s.stats.handling},`);

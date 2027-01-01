@@ -1,0 +1,8 @@
+/// ZonderTech Racing, Blood port. `model` is pure Blood (fleet data, driving model, tests).
+/// `window` is the desktop app on `ui`; it needs the native renderer (see README.md).
+Workspace {
+    members: [
+        "model",
+        "window",
+    ]
+}
