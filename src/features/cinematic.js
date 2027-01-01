@@ -85,6 +85,34 @@ export function install(ctx) {
       camera.updateProjectionMatrix();
       return true;
     }
+    const mode = ctx.camMode;
+    if (mode === 4 || mode === 5 || mode === 6) {
+      const d = dt || 1 / 60;
+      const f = v.forward();
+      const eye = new T.Vector3();
+      const at = new T.Vector3();
+      let fov = 62;
+      if (mode === 4) {              // HOOD: bonnet mount, no lag
+        eye.copy(v.pos).addScaledVector(f, 0.9); eye.y += 1.26;
+        at.copy(v.pos).addScaledVector(f, 26); at.y += 1.05;
+        fov = 62;
+        camera.position.copy(eye);
+      } else if (mode === 5) {       // HYPER LOW: 34 cm off the tarmac
+        eye.copy(v.pos).addScaledVector(f, -4.4); eye.y += 0.34;
+        at.copy(v.pos).addScaledVector(f, 28); at.y += 0.6;
+        fov = 82;
+        camera.position.lerp(eye, 1 - Math.exp(-9 * d));
+      } else {                       // DRONE: crane shot above the expressway
+        eye.copy(v.pos).addScaledVector(f, -17); eye.y += 13;
+        at.copy(v.pos).addScaledVector(f, 8); at.y += 0.8;
+        fov = 46;
+        camera.position.lerp(eye, 1 - Math.exp(-4 * d));
+      }
+      camera.lookAt(at);
+      camera.fov += (fov - camera.fov) * (1 - Math.exp(-6 * d));
+      camera.updateProjectionMatrix();
+      return true;
+    }
     if (intro > 0) {
       intro = Math.max(0, intro - (dt || 0.016));
       const t = 1 - intro / 3.6;

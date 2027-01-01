@@ -25,7 +25,7 @@ export function install(ctx) {
     nitroFill: on('nitroFill'), marker: on('marker'), flash: on('flash'),
     drift: on('drift'), dmg: on('dmgfill'), posbig: on('posbig'), possub: on('possub'),
     bestlap: on('bestlap'), delta: on('delta'), minimap: on('minimap'),
-    weather: on('chip-weather'), cam: on('chip-cam'), quality: on('chip-quality'),
+    weather: on('chip-weather'), cam: on('chip-cam'), quality: on('chip-quality'), light: on('chip-light'),
     fps: on('fps'), toasts: on('toasts'),
     tachArc: on('tach-arc'), tachNeedle: on('tach-needle'),
     pause: on('pause'), results: on('results'),
@@ -61,6 +61,11 @@ export function install(ctx) {
   wire('opt-fps', 'fps', (v) => { el.fps.style.display = v ? '' : 'none'; });
   wire('opt-blur', 'blur', (v) => { if (ctx.grade) ctx.grade.uniforms.uBlur.value = v ? 1 : 0; });
   wire('opt-grain', 'grain', (v) => { if (ctx.grade) ctx.grade.uniforms.uGrain.value = v ? 1 : 0; });
+  const lightSel = on('opt-light');
+  if (lightSel) {
+    lightSel.value = ctx.light?.name || localStorage.getItem('zt_light') || 'sunset';
+    lightSel.addEventListener('change', () => ctx.setLightTheme?.(lightSel.value));
+  }
   el.fps.style.display = options.fps ? '' : 'none';
   el.quality.textContent = ctx.low || ctx.mobile ? 'PERF' : 'ULTRA';
 
@@ -251,7 +256,9 @@ export function install(ctx) {
     const wet = ctx.wet || 0;
     el.weather.textContent = wet > 0.55 ? 'WET' : wet > 0.2 ? 'DAMP' : 'DRY';
     el.weather.classList.toggle('wet', wet > 0.2);
-    el.cam.textContent = ['CHASE', 'FAR', 'COCKPIT', 'PHOTO'][ctx.camMode] || 'CHASE';
+    el.cam.textContent = ['CHASE', 'FAR', 'COCKPIT', 'PHOTO', 'HOOD', 'HYPER LOW', 'DRONE'][ctx.camMode] || 'CHASE';
+    if (el.light) el.light.textContent = ctx.light?.theme?.label || 'GOLDEN HOUR';
+    if (el.flash && ctx.rewind?.active) el.flash.textContent = 'REWIND';
 
     drawMap(v, dt);
 

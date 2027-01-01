@@ -103,6 +103,7 @@
       <div class="chips">
         <span class="chip" id="chip-weather">DRY</span>
         <span class="chip" id="chip-cam">CHASE</span>
+        <span class="chip" id="chip-light">GOLDEN HOUR</span>
         <span class="chip" id="chip-quality">HIGH</span>
       </div>
     </div>
@@ -163,6 +164,10 @@
       <h3>Race control</h3>
       <label class="row"><span>Impact blood</span><input type="checkbox" id="opt-gore" checked /></label>
       <label class="row"><span>Camera shake</span><input type="checkbox" id="opt-shake" checked /></label>
+      <label class="row"><span>Light</span><select id="opt-light">
+        <option value="sunset">Golden hour</option><option value="night">Night run</option>
+        <option value="day">High noon</option><option value="storm">Storm</option>
+      </select></label>
       <label class="row"><span>Show FPS</span><input type="checkbox" id="opt-fps" /></label>
       <label class="row"><span>Motion blur</span><input type="checkbox" id="opt-blur" checked /></label>
       <label class="row"><span>Grain</span><input type="checkbox" id="opt-grain" checked /></label>

@@ -28,9 +28,20 @@ to wasm when you build it.
 |---|---|---|---|
 | Throttle / brake | `W` / `S` | Steer | `A` / `D` |
 | Drift (tap = drift kick) | `Space` | Nitro (double-tap) | `Shift` |
-| Camera | `C` | Pause / setup | `Esc` |
+| Camera (6 modes) | `C` | Pause / setup | `Esc` |
 | Photo mode | `P` | Restart | `R` |
-| Impact blood | `G` | Telemetry | `F` |
+| Hop / stunt jump | `J` or `Enter` | Barrel roll | `Q` / `E` |
+| Frontflip (hold) | `J` | Backflip (hold) | `K` |
+| Rewind (hold) | `T` | Horn | `H` |
+| Light pack | `L` | Impact blood | `G` |
+| Telemetry | `F` | | |
+
+Cameras cycle **CHASE → FAR → COCKPIT → HOOD → HYPER LOW → DRONE** (`P` still
+opens the orbiting photo mode). Incubating stunts: hop, barrel roll, frontflip
+and backflip, then land clean for points and nitro; land crooked and you wipe
+out. Hold `T` to rewind six seconds of your own driving, and `L` (or the pause
+panel) swaps golden hour for **night run**, **high noon** or **storm** — storm
+brings driving rain, thick fog and 28% less grip.
 
 Xbox and PlayStation controllers are supported, with trigger rumble. Touch gets
 auto-throttle and a four-button layout. Full table in [docs/COASTAL.md](docs/COASTAL.md).
@@ -58,6 +69,16 @@ Open [localhost:5173](http://localhost:5173) or the URL printed by Vite.
 | Windows | `npm run dist:win` on Windows | `release/*.exe` |
 
 The **Build Windows .exe** workflow also produces an artifact on a manual run or the `v0.1.0` tag.
+
+## Integrated reference build
+
+The `interactive-threejs-racing-game` drop (React + Vite + TypeScript) is
+archived at [integrations/threejs-racing-game](integrations/threejs-racing-game)
+and is **not** wired into the runtime. Its portable systems — stunt air physics
+and scoring, the six-second rewind buffer, the five extra camera rigs, the sky
+pack / storm theme and synthesised one-shots — were ported into
+`src/features/{stunts,rewind,light-theme}.js` and `src/audio.js`, so the vanilla
+feature contract and the tyre kernel stay authoritative.
 
 ## Under the hood · v0.1
 

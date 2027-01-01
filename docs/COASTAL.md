@@ -33,7 +33,13 @@ add `&low` for performance mode.
 | Steer | `A` `D` or arrows | Left stick (analogue, speed-shaped) | ◀ ▶ |
 | Drift | `Space` (tap while turning = drift kick) | A | DRIFT |
 | Nitro | `Shift` (double-tap for perfect nitro) | B | NITRO |
-| Camera | `C` (chase → far → cockpit) | — | — |
+| Camera | `C` (chase → far → cockpit → hood → hyper low → drone) | — | — |
+| Hop / stunt | `J` or `Enter` | — | — |
+| Barrel roll | `Q` / `E` (in the air) | — | — |
+| Frontflip / backflip | hold `J` / hold `K` (in the air) | — | — |
+| Rewind | hold `T` (six seconds) | — | — |
+| Light pack | `L` (golden hour → night → day → storm) | — | — |
+| Horn | `H` | — | — |
 | Photo mode | `P` (pause, drag to orbit, wheel to zoom) | — | — |
 | Pause / setup | `Esc` | Start | — |
 | Restart | `R` | Start (hold) | — |
@@ -57,11 +63,16 @@ src/features/hudpro.js              tacho, speed, position, delta, nitro window,
                                     damage, toasts, minimap, pause + results
 src/features/controls.js            steering curve, drift kick, gamepad rumble
 src/features/cinematic.js           launch swoop, handheld camera, impact shake, photo mode
+src/features/stunts.js              hop, barrel roll, flips, spins, clean-landing scoring
+src/features/rewind.js              6 s / 30 Hz state ring buffer, hold-T scrub
+src/features/light-theme.js         night / day / storm sky packs, rain, wet grip
 src/features/native-core.js         wasm tyre-kernel bridge (C++/Rust), JS fallback
 src/core/kernel.js                  reference kernel + WebAssembly loader
 native/vehicle_core.cpp|.rs         the native kernel in both languages
 scripts/build-native.sh             builds public/vehicle_core.wasm
-tests/pipeline.test.mjs             headless install + 120-frame race smoke test
+integrations/threejs-racing-game/   archived React/TS reference drop (not imported)
+tests/pipeline.test.mjs             headless install + race smoke test + stunt,
+                                    rewind and light-pack checks
 ```
 
 Features are installed through the hook bus in `src/main.js`

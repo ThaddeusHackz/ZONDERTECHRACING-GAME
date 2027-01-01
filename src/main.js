@@ -139,7 +139,11 @@ const drift = new DriftScorer();
 const board = new Leaderboard();
 ctx.drift = drift; ctx.input = input;
 let running = false, lastLap = 0, orbit = 0, remainder = 0, padDown = false;
-addEventListener('keydown', e => { if (e.code === 'KeyC') ctx.camMode = (ctx.camMode + 1) % 3; if (e.code === 'KeyR') restart(); });
+const CAM_CYCLE = [0, 1, 2, 4, 5, 6]; // photo mode (3) is owned by the P key
+addEventListener('keydown', e => {
+  if (e.code === 'KeyC') ctx.camMode = CAM_CYCLE[(CAM_CYCLE.indexOf(ctx.camMode) + 1) % CAM_CYCLE.length];
+  if (e.code === 'KeyR') restart();
+});
 $('#start').onclick = () => {
   $('#menu').hidden = true; $('#hud').hidden = false;
   if (meeting) meeting.race.pace = Number(pace.value);
