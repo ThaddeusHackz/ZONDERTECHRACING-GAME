@@ -248,7 +248,7 @@ export function install(ctx) {
     el.weather.textContent = wet > 0.55 ? 'WET' : wet > 0.2 ? 'DAMP' : 'DRY';
     el.weather.classList.toggle('wet', wet > 0.2);
     el.cam.textContent = ['CHASE', 'FAR', 'COCKPIT', 'PHOTO', 'HOOD', 'HYPER LOW', 'DRONE'][ctx.camMode] || 'CHASE';
-    if (el.light) el.light.textContent = ctx.light?.theme?.label || 'GOLDEN HOUR';
+    if (el.light && !ctx.world?.cinematic) el.light.textContent = ctx.light?.theme?.label || 'GOLDEN HOUR'; // stages label their own light
     if (el.flash && ctx.rewind?.active) el.flash.textContent = 'REWIND';
 
     drawMap(v, dt);
