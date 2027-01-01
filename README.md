@@ -4,29 +4,54 @@
 
 <p align="center"><a href="https://zondertech-racing.vercel.app"><img src="docs/readme/preview.gif" alt="ZONDERTECH RACING interface in motion" width="85%"></a></p>
 
-# Accra–Tema Motorway · 0.3.0-alpha candidate
+# Biome 01 · Accra–Tema Coastal Expressway · 0.4.0-alpha
 
-See [installation and controls](docs/MOTORWAY.md) and [next milestones](docs/NEXT.md). The hosted link below points to production, not necessarily this candidate.
+Golden hour on the N1. Four lanes of marine asphalt between the Atlantic and the
+Tema port, palms down both verges, breakwater on your left, skyline on your
+shoulder — modelled on the reference pack in
+[`docs/reference/`](docs/reference) and specified in [docs/COASTAL.md](docs/COASTAL.md).
 
 ![ZonderTech Racing](grid.svg)
 
-# ZonderTech Racing
+**[Drive it →](https://zondertech-racing.vercel.app)** · [Windows builds](https://github.com/ThaddeusHackz/ZONDERTECHRACING-GAME/actions) · [Architecture and roadmap](docs) · [MIT](LICENSE)
 
-**[Drive in your browser →](https://zondertech-racing.vercel.app)** · [Windows builds](https://github.com/ThaddeusHackz/ZONDERTECHRACING-GAME/actions) · [Architecture and roadmap](docs) · [MIT](LICENSE)
+Two laps, three rivals and twelve vehicles of traffic. New in this build:
+a purpose-built coastal venue, an HDR post stack (bloom, crepuscular rays,
+anamorphic streaks, chromatic aberration, speed blur, grain, lens water),
+tyre smoke / skid / spark / impact-blood FX, a full instrument HUD with minimap
+and delta, photo mode, gamepad rumble, and a C++/Rust tyre kernel that upgrades
+to wasm when you build it.
 
-An open-world racer for the browser and Windows. Take a 2.4 km circuit through procedural terrain, chase your lap time and switch between three camera views.
-
-## First lap challenge
-
-Pick a corner and coast through it. On the next lap, match your entry speed and tap the handbrake. Watch the rear of the car rotate, then compare your speed at the exit. The handling comes from a custom bicycle model with weight transfer and Pacejka-style tyres.
+## Controls
 
 | Action | Keyboard | Action | Keyboard |
 |---|---|---|---|
 | Throttle / brake | `W` / `S` | Steer | `A` / `D` |
-| Handbrake | `Space` | Nitro | `Shift` |
-| Camera | `C` | Reset | `R` |
+| Drift (tap = drift kick) | `Space` | Nitro (double-tap) | `Shift` |
+| Camera (6 modes) | `C` | Pause / setup | `Esc` |
+| Photo mode | `P` | Restart | `R` |
+| Hop / stunt jump | `J` or `Enter` | Barrel roll | `Q` / `E` |
+| Frontflip (hold) | `J` | Backflip (hold) | `K` |
+| Rewind (hold) | `T` | Horn | `H` |
+| Light pack | `L` | Impact blood | `G` |
+| Telemetry | `F` | | |
 
-Xbox and PlayStation controllers are supported.
+Cameras cycle **CHASE → FAR → COCKPIT → HOOD → HYPER LOW → DRONE** (`P` still
+opens the orbiting photo mode). Incubating stunts: hop, barrel roll, frontflip
+and backflip, then land clean for points and nitro; land crooked and you wipe
+out. Hold `T` to rewind six seconds of your own driving, and `L` (or the pause
+panel) swaps golden hour for **night run**, **high noon** or **storm** — storm
+brings driving rain, thick fog and 28% less grip.
+
+Xbox and PlayStation controllers are supported, with trigger rumble. Touch gets
+auto-throttle and a four-button layout. Full table in [docs/COASTAL.md](docs/COASTAL.md).
+
+## First lap challenge
+
+Drive the opening sweep at three-quarter throttle and stay off the barrier. Over
+the breakwater, brake late for the port interchange and let the rear step out on
+the paint. Bank the drift, spend the nitro inside the blue window, then chase the
+delta readout for the rest of the lap.
 
 ## Run locally
 
@@ -45,6 +70,16 @@ Open [localhost:5173](http://localhost:5173) or the URL printed by Vite.
 
 The **Build Windows .exe** workflow also produces an artifact on a manual run or the `v0.1.0` tag.
 
+## Integrated reference build
+
+The `interactive-threejs-racing-game` drop (React + Vite + TypeScript) is
+archived at [integrations/threejs-racing-game](integrations/threejs-racing-game)
+and is **not** wired into the runtime. Its portable systems — stunt air physics
+and scoring, the six-second rewind buffer, the five extra camera rigs, the sky
+pack / storm theme and synthesised one-shots — were ported into
+`src/features/{stunts,rewind,light-theme}.js` and `src/audio.js`, so the vanilla
+feature contract and the tyre kernel stay authoritative.
+
 ## Under the hood · v0.1
 
 ```mermaid
@@ -54,8 +89,9 @@ flowchart LR
  V --> C[Speed-based camera]
 ```
 
-- **Circuit:** spline track, 1,500 instanced trees, checkpoints and lap timer.
+- **Venue:** 4.0 km spline circuit, 22 m carriageway, port cranes, container yard, skyline.
 - **Drivetrain:** seven-speed automatic, handbrake drift and nitro.
-- **Rendering:** PBR, ACES tone mapping, physical sky, image-based lighting, 4K soft shadows and bloom.
+- **Rendering:** PBR + IBL, ACES, crepuscular rays, bloom, anamorphic streaks, CA, film grain, photo mode.
+- **Native:** tyre model in C++ or Rust, compiled to wasm, with a JS reference path.
 
 For handling feedback, include the corner, controller, entry speed and what happened when you released the brake. [Simulation and rendering source](src) · [Desktop wrapper](electron)

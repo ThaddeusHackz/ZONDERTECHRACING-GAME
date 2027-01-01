@@ -9,7 +9,7 @@ import {VEHICLES} from './vehicles.js';
 export function event(scene,world,sun,low){
  const race=new Race(world.curve,world.motorway), rivals=race.bots.map((_,i)=>{const mesh=createCarMesh(VEHICLES[i+2]);scene.add(mesh.root);return mesh});
  const shower=rain(scene,low),traffic=race.civil.map(b=>{const m=trafficMesh(b.kind);scene.add(m);return m});
- const notice=document.createElement('button');notice.id='notice';notice.style.cssText='position:fixed;left:50%;top:34%;transform:translateX(-50%);background:#07182dee;color:#ffcf43;padding:14px 24px;border:0;border-bottom:4px solid #13c19b;font:bold italic 26px system-ui;z-index:6';document.body.append(notice);notice.hidden=true;
+ const notice=document.createElement('button');notice.id='notice';notice.className='notice';document.body.append(notice);notice.hidden=true;
  const smoke=Array.from({length:14},()=>{const o=new T.Mesh(new T.IcosahedronGeometry(.3,1),new T.MeshBasicMaterial({color:0xcad7da,transparent:true,opacity:0,depthWrite:false}));o.visible=false;scene.add(o);return o});let cursor=0;
  function draw(dt,car,active){
   race.bots.forEach((b,i)=>{const {p,a,slope}=race.pose(b.d,b.lane);rivals[i].sync({pos:p,heading:a,slope,pitch:0,roll:0,steerAngle:0,localV:{x:b.v}},dt)});

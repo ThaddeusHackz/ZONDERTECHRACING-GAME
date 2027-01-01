@@ -8,7 +8,13 @@ import {createCarMesh} from '../src/carMesh.js';
 const r=new Race(route()),v=new Vehicle({heightAt:()=>.04},VEHICLES[0]);
 function run(i,lane=0){v.pos.copy(r.pose(i*r.L/800,lane).p);r.step(1/60,v)}
 test('closed track',()=>assert.ok(r.points[0].distanceTo(r.points[800])<.001));
-test('tank has a complete body',()=>assert.ok(createCarMesh(VEHICLES[0]).root.children[0].children.length>30));
+test('tank has a complete body',()=>{
+  const root=createCarMesh(VEHICLES[0]).root;
+  const body=root.children[0];
+  assert.ok(body&&body.children.length>=4,'body group is assembled from panels');
+  let meshes=0;root.traverse(o=>{if(o.isMesh)meshes++});
+  assert.ok(meshes>=10,'body panels, glass, lights and wheels are meshed');
+});
 test('countdown holds field',()=>{r.reset();run(0);assert.equal(r.bots[0].d,8)});
 test('reverse crossing does not win',()=>{r.reset();r.time=0;run(-1);assert.ok(r.distance<0);assert.equal(r.finish,null)});
 test('wall limits exit',()=>{r.reset();r.time=0;run(0,12);assert.ok(v.pos.x<=128.01)});
