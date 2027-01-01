@@ -156,3 +156,18 @@ pub fn road() -> Vec<scene3d.Tri> {
     let table = arc_table()
     ribbon(table, ROAD_SAMPLES, ROAD_HALF_W, ASPHALT)
 }
+
+/// Triangles whose centroid lies within `r` metres of (cx, cz) on the ground plane. Used to draw only
+/// the road near the car, so the per-frame sort and canvas budget stay small.
+pub fn near(tris: view Vec<scene3d.Tri>, cx: f64, cz: f64, r: f64) -> Vec<scene3d.Tri> {
+    let out = Vec.with_capacity<scene3d.Tri>(tris.len())
+    for i in 0..tris.len() {
+        let t = tris[i]
+        let mx = (t.a.x + t.b.x + t.c.x) / 3.0
+        let mz = (t.a.z + t.b.z + t.c.z) / 3.0
+        if std.f64.hypot(mx - cx, mz - cz) <= r {
+            out.push(t)
+        }
+    }
+    out
+}

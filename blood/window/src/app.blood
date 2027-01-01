@@ -23,6 +23,7 @@ const MAX_FRAME: f64 = 0.25
 
 struct State {
     garage: Vec<fleet.Spec>,
+    road: Vec<scene3d.Tri>,
     sel: u64,
     car: vehicle.Vehicle,
     throttle_held: bool,
@@ -41,15 +42,24 @@ fn ru(x: f64) -> u64 {
     std.f64.floor(x + 0.5).to_u64()
 }
 
+/// Motorway spawn from `src/harbour.js`: x = 120 on the loop, heading 0 (along the loop at its start).
+const SPAWN_X: f64 = 120.0
+
 fn fresh_car(g: view Vec<fleet.Spec>, i: u64) -> vehicle.Vehicle {
-    vehicle.Vehicle.new(vehicle.tuning_of(g[i]))
+    let car = vehicle.Vehicle.new(vehicle.tuning_of(g[i]))
+    vehicle.Vehicle.reset(mut car, SPAWN_X, 0.0, 0.0)
+    car
 }
+
+/// Half-width of the drawn road around the car, in metres.
+const VIEW_RANGE: f64 = 160.0
 
 pub fn initial_state() -> State {
     let g = fleet.garage()
     let car = fresh_car(g, 0)
     State {
         garage: g,
+        road: motorway3d.road(),
         sel: 0,
         car: car,
         throttle_held: false,
@@ -126,7 +136,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let rev = s.car.rpm / s.car.redline
     // The road and the car are in world space; the camera follows the car. Sorted back to front.
     let cam = view_camera(s.car.heading, s.car.pos_x, s.car.pos_z)
-    let world = road3d.tris(s.car.pos_z)
+    let world = motorway3d.near(s.road, s.car.pos_x, s.car.pos_z, VIEW_RANGE)
     for t in car3d.place(car3d.local_tris(s.garage[sel]), s.car.heading, scene3d.v3(s.car.pos_x, 0.0, s.car.pos_z)) {
         world.push(t)
     }

@@ -117,3 +117,19 @@ test "ribbon is 18 m wide and lies on the ground" {
         assert tri.c.y == 0.0
     }
 }
+
+test "near keeps only triangles within the radius" {
+    let all = road()
+    let close_by = near(all, 120.0, 0.0, 50.0)
+    assert close_by.len() > 0
+    assert close_by.len() < all.len()
+    for t in close_by {
+        let mx = (t.a.x + t.b.x + t.c.x) / 3.0
+        let mz = (t.a.z + t.b.z + t.c.z) / 3.0
+        assert std.f64.hypot(mx - 120.0, mz) <= 50.0
+    }
+}
+
+test "near with a huge radius keeps everything" {
+    assert near(road(), 0.0, 0.0, 1.0e9).len() == 2 * ROAD_SAMPLES
+}

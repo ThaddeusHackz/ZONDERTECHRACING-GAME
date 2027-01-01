@@ -1,6 +1,6 @@
 # 3D scene plan (Blood port)
 
-Status: Option A chosen. Slice 1 done (camera, projection, painter's sort, tests in `blood/model`). Slice 2 done in code: the car from fleet dimensions (`car3d.blood`, tests) and a chase-camera view in the window, split over canvases. Slice 3 done in code: a flat road that scrolls past the car (`road3d.blood`, tests). Slice 4 started: the motorway loop route, arc-length table and road ribbon (`motorway3d.blood`, tests pinned to three.js values). The window is not yet wired to the loop. The window build and rendering are not verified here.
+Status: Option A chosen. Slice 1 done (camera, projection, painter's sort, tests in `blood/model`). Slice 2 done in code: the car from fleet dimensions (`car3d.blood`, tests) and a chase-camera view in the window, split over canvases. Slice 3 (straight road) was replaced by the motorway loop in slice 4. Slice 4: the motorway loop route, arc-length table, road ribbon, and the window now spawns the car on the loop and draws the road within 160 m (`motorway3d.blood`, tests pinned to three.js values). `blood check` passes. The 6 window tests are refused at link time in this sandbox (the `ui` Wayland stub rejects a toolchain header path). The window is not run, and rendering is not verified.
 
 ## What the JavaScript game draws
 
@@ -43,11 +43,12 @@ The Blood window currently draws only 2D panels. Nothing in the 3D scene exists 
 
 1. **Done.** Camera, projection and painter's sort in `model/src/scene3d.blood`, with 8 tests. No window yet.
 2. **Done in code.** A car drawn from its fleet dimensions (boxes for body, wheels), on canvases in the window.
-3. **Done in code.** A flat road strip, straight along world Z, that scrolls past the car. Limits: the car can leave the road onto the grass, and road pieces just behind the camera can drop out where they cross the near plane.
+3. **Done in code, then replaced in 4c.** A straight road strip. The window now uses the motorway loop instead.
 4. World props, atmosphere and the remaining JS scene parts, one slice at a time.
    - **4a. Done in code.** Motorway loop centreline (`motorway3d.blood`): the 14 control points and the closed centripetal spline, ported from three.js `getPoint`. Tests pin values from three.js. Not yet used by the window.
    - **4b. Done in code.** Arc-length table (`arc_table`, `point_at`, `tangent_at`, ported from three.js `getLengths`, `getUtoTmapping` and `getTangentAt`) and the 800-segment road ribbon (`ribbon`, `road`). Tests pin three.js values. The road texture (centre dashes) is not ported, so it is flat asphalt.
-   - **4c. Next.** Wire the window to the loop. Open questions: the car does not yet drive along the loop; the 1,600-triangle ribbon needs about 13 canvases and its per-frame cost is unmeasured. Corridor posts and lamps after that.
+   - **4c. Done in code.** The window spawns the car at the JavaScript spawn (x = 120, heading 0) on the loop and draws the ribbon within 160 m of the car (`motorway3d.near`). Limits: the car has no walls, so it can drive off the road onto the grass; the per-frame cost is unmeasured; the window is not run here.
+   - **4d. Next.** Corridor posts and lamps along the loop (`corridor` in `src/motorway.js`), then the remaining JS scene parts.
    - Then harbour, trackside, circuit, sky and the remaining props.
 
 ## Open questions

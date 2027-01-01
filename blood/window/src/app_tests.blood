@@ -47,3 +47,11 @@ test "the window lays out with the garage, spec sheet and driving panel" {
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     assert w.node_count() > 50
 }
+
+test "the car spawns on the motorway loop at the JavaScript spawn point" {
+    let s = initial_state()
+    assert s.car.pos_x == SPAWN_X
+    assert s.car.pos_z == 0.0
+    assert s.car.heading == 0.0
+    assert s.road.len() == 1600
+}
