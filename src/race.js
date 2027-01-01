@@ -2,7 +2,7 @@ import {contact} from './contact.js';
 export class Race {
  constructor(curve,motorway=false,pace=1){this.motorway=motorway;this.pace=pace;this.path=curve;this.L=curve.getLength();this.points=curve.getSpacedPoints(800);this.reset()}
  reset(){this.civil=this.motorway?Array.from({length:12},(_,i)=>({kind:i%3,length:[4,4.8,6][i%3],lane:[-6,0,6][i%3],d:(i+.5)*this.L/12,v:[18,15,13][i%3]})):[];this.time=-3;this.distance=0;this.index=0;this.finish=null;this.place=4;this.lane=0;this.bots=[-4,0,4].map((lane,i)=>({lane,d:8+i*6,v:0,target:lane}))}
- pose(d,lane){const u=((d/this.L)%1+1)%1,p=this.path.getPointAt(u),t=this.path.getTangentAt(u);p.x+=lane*t.z;p.z-=lane*t.x;p.y=.04;return {p,a:Math.atan2(t.x,t.z)}}
+ pose(d,lane){const u=((d/this.L)%1+1)%1,p=this.path.getPointAt(u),t=this.path.getTangentAt(u);p.x+=lane*t.z;p.z-=lane*t.x;p.y=this.path.elevated?p.y+.04:.04;return {p,a:Math.atan2(t.x,t.z)}}
  step(dt,car){
   if(this.finish!==null)return;
   this.time+=dt;if(this.time<0)return;

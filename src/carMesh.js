@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HERO_STYLE, heroBody, heroWheel } from './heroCars.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Procedural vehicle visuals. Passenger cars use carBody/pickupBody; heavy kinds use heavyBody.
 // Shapes are generic placeholders for each vehicle type, not OEM-faithful models.
@@ -236,7 +237,14 @@ function heavyBody(body, spec, paint) {
 export function createCarMesh(spec) {
   const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
   const paint = new THREE.MeshPhysicalMaterial({ color: spec.color ?? 0xd4140c, metalness: 0.6, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 });
-  if (spec.id === 'tank300') tank(body, paint);
+  const hero = !!(HERO_STYLE[spec.id] && spec.dimensions);
+  if (hero) {
+    heroBody(body, spec, paint);
+    // Matte paint for the iCAUR 03, studio gloss for the rest.
+    if (spec.id === 'pulse') { paint.roughness = 0.48; paint.clearcoat = 0.25; }
+    else if (spec.id === 'swift' || spec.id === 'crown') { paint.metalness = 0.25; paint.roughness = 0.22; }
+  }
+  else if (spec.id === 'tank300') tank(body, paint);
   else if (spec.kind === 'pickup') pickupBody(body, paint);
   else if (HEAVY.has(spec.kind)) heavyBody(body, spec, paint);
   else carBody(body, spec, paint);
@@ -247,7 +255,8 @@ export function createCarMesh(spec) {
   spec.axles.forEach(ax => {
     [-1, 1].forEach(side => {
       const w = new THREE.Group(); const spin = new THREE.Group(); w.add(spin);
-      if (drawTyres) {
+      if (hero) heroWheel(spin, spec.id, ax.r, side);
+      else if (drawTyres) {
         const widths = ax.dual ? [0, -0.32] : [0];
         widths.forEach(off => {
           const t = new THREE.Mesh(new THREE.CylinderGeometry(ax.r, ax.r, 0.3, 32), M.tyre); t.rotation.z = Math.PI / 2; t.position.x = off * side; t.castShadow = true; spin.add(t);

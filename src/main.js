@@ -27,7 +27,7 @@ const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search), coastal = params.has('coastal'), low = params.has('low');
 // The Accra–Tema coastal expressway is the default venue; the legacy routes stay on their own URLs.
 const explicit = coastal ? null : tracks.find(t => params.has(t.id));
-const picked = coastal ? null : (explicit || (params.has('motorway') || params.has('tema') ? null : tracks.find(t => t.id === 'coast')));
+const picked = coastal ? null : (explicit || (params.has('motorway') || params.has('tema') ? null : tracks.find(t => t.id === 'island')));
 const motorway = !coastal && !picked && !params.has('tema');
 const course = coastal ? 'coastal' : picked ? picked.id : motorway ? 'motorway' : 'tema';
 if (!motorway) $('#venue').textContent = coastal ? 'COASTAL TRIAL' : picked ? picked.venue : 'TEMA HARBOUR · 2 LAPS';
@@ -190,7 +190,7 @@ emit('spawn', car, vehicle);
 const step = 1 / 120, clock = new THREE.Clock();
 const probe = window.__zt = { frames: 0, stats: {}, ctx };
 function loop() {
-  const dt = Math.min(clock.getDelta(), 0.1);
+  const dt = Math.min(clock.getDelta(), 0.1) * (ctx.timeScale ?? 1);
   if (running && !ctx.paused) {
     const inp = input.state();
     let pad;

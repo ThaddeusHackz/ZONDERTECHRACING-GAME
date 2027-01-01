@@ -1,5 +1,6 @@
 import { startSignatureMotion } from './signature-motion.js';
-startSignatureMotion({ scene: 'warp', colors: ['#ff3d2e', '#ffd166', '#4cc9f0'], blend: 'normal', only: '#menu' });
+// The island menu shows the diorama itself, so the streak overlay stays on the other venues.
+if (['coast', 'motorway', 'tema', 'coastal'].some(k => new URLSearchParams(location.search).has(k))) startSignatureMotion({ scene: 'warp', colors: ['#ff3d2e', '#ffd166', '#4cc9f0'], blend: 'normal', only: '#menu' });
 // The loading/error surface must also work if the renderer cannot start.
 const message = document.getElementById('loading');
 const start = document.getElementById('start');
