@@ -43,7 +43,6 @@ add `&low` for performance mode.
 | Photo mode | `P` (pause, drag to orbit, wheel to zoom) | — | — |
 | Pause / setup | `Esc` | Start | — |
 | Restart | `R` | Start (hold) | — |
-| Toggle impact blood | `G` | — | — |
 | Toggle FPS/telemetry | `F` | — | — |
 
 ## Systems added in this pass
@@ -56,8 +55,8 @@ src/tracks/coastal.js               Biome 01 geometry: road, sea wall, groynes, 
 src/features/golden-hour.js         sun arc, sky/IBL, fog, solar disc, start lights
 src/features/postfx.js              HDR bloom, crepuscular rays, anamorphic streak,
                                     chromatic aberration, grade, speed blur, grain,
-                                    lens water, impact blood, damage vignette
-src/features/fx.js                  tyre smoke, sparks, skid decals, blood decals,
+                                    lens water, impact vignette
+src/features/fx.js                  tyre smoke, sparks, skid decals,
                                     nitro flames, shockwave, impact detection
 src/features/hudpro.js              tacho, speed, position, delta, nitro window,
                                     damage, toasts, minimap, pause + results
@@ -103,13 +102,10 @@ committed: the code paths are wired and tested (identical results between JS and
 the kernel behaviour asserted in `tests/pipeline.test.mjs`), and building the file
 is a one-command step on any machine with clang or rustc.
 
-## Blood and damage
+## Impacts and damage
 
-Impact blood is a stylised effect, not gore simulation: a screen splatter in the
-post grade, a red mist particle burst and decals on the tarmac, all triggered
-above a force threshold and disabled entirely from the pause panel or with `G`.
-Preference is stored in `localStorage` (`zt_gore`). Detecting an impact is
-heuristic (sudden deceleration, barrier clamp, spin).
+Hard impacts throw sparks and debris, shake the camera and fill the damage bar.
+Detection is heuristic (sudden deceleration, barrier clamp, spin).
 
 ## GLB models
 

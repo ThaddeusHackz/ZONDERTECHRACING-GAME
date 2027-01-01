@@ -168,7 +168,6 @@ test('every feature installs and survives a simulated race', () => {
   for (const mod of modules) mod.install(ctx);
   assert.ok(ctx.drive, 'drive bus exists for HUD, FX and grade');
   assert.equal(typeof ctx.toast, 'function');
-  assert.equal(typeof ctx.setGore, 'function');
   assert.ok(ctx.freeCam, 'cinematic owns the camera');
   assert.ok(ctx.grade && ctx.rays, 'post chain installed');
   assert.equal(typeof ctx.photoMode.enter, 'function');
@@ -188,7 +187,7 @@ test('every feature installs and survives a simulated race', () => {
   ctx.emit('resize');
   assert.ok(Number.isFinite(vehicle.pos.x) && Number.isFinite(vehicle.pos.z), 'car stays finite');
   assert.ok(ctx.drive.speed >= 0 && ctx.drive.speed <= 1);
-  assert.ok(ctx.drive.blood >= 0 && ctx.drive.blood <= 1);
+  assert.ok(ctx.drive.hurt >= 0 && ctx.drive.hurt <= 1);
 });
 
 test('track module exposes the venue contract main.js expects', () => {

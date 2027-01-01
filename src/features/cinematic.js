@@ -25,8 +25,9 @@ export function install(ctx) {
   const canShake = () => !reducedMotion?.matches && (ctx.options?.shake ?? true);
 
   ctx.on('start', () => {
-    intro = 3.6;
-    cinema.classList.add('on');
+    // photo-matched stages run their own countdown swoop (stage-look.js)
+    intro = ctx.world?.cinematic ? 0 : 3.6;
+    if (intro) cinema.classList.add('on');
     flashScreen.classList.add('on');
     setTimeout(() => flashScreen.classList.remove('on'), 130);
     setTimeout(() => cinema.classList.remove('on'), 4200);

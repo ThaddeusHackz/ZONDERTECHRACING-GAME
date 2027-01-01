@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#080a0e" />
   <meta name="description" content="ZonderTech Racing — Accra–Tema Coastal Expressway. A golden-hour browser racer built with Three.js." />
-  <title>ZonderTech Racing · ZonderTech Island</title>
+  <title>ZonderTech Racing · Ghana Stages</title>
   <link rel="icon" href="./logo.svg" />
   <link rel="preload" href="./src/style.css" as="style" />
   <link rel="stylesheet" href="./src/style.css" />
@@ -25,12 +25,15 @@
           </div>
         </div>
         <nav id="routes" aria-label="Routes">
+          <a href="?expressway">Coastal Expressway</a>
+          <a href="?aburi">Aburi Quarry Pass</a>
+          <a href="?savannah">Savannah Rally</a>
+          <a href="?volta">Volta Dam Bridge</a>
           <a href="?island">ZonderTech Island</a>
-          <a href="?coast">Coastal Expressway</a>
           <a href="?motorway">Motorway</a>
           <a href="?tema">Tema Harbour</a>
           <a href="?coastal">Coastal Trial</a>
-          <a id="quality" href="?coast&low">Performance mode</a>
+          <a id="quality" href="?expressway&low">Performance mode</a>
         </nav>
         <div class="menu-meta">
           <div class="tune">
@@ -50,20 +53,19 @@
 
       <section class="hero">
         <div class="hero-copy">
-          <span class="eyebrow">OPEN WORLD · 5 BIOMES · ONE LOOP</span>
-          <h2>One island.<br /><em>Every road.</em></h2>
-          <p>Beach straights, harbour flyovers, red-dirt switchbacks, the gorge bridge, the quarry climb and the tunnel. Two laps. Three rivals.</p>
+          <span class="eyebrow">4 GHANA STAGES · DRIFT TURBO · LIVE VOICE</span>
+          <h2>Four roads.<br /><em>One Ghana.</em></h2>
+          <p>Golden-hour port expressway, quarry switchbacks, red-dirt savannah and the Volta Dam bridge. Hold a drift to charge turbo, release to launch.</p>
           <ul class="hero-keys">
             <li><kbd>W</kbd><kbd>S</kbd> throttle / brake</li>
             <li><kbd>A</kbd><kbd>D</kbd> steer</li>
             <li><kbd>Space</kbd> drift</li>
             <li><kbd>Shift</kbd> nitro</li>
             <li><kbd>C</kbd> camera</li>
-            <li><kbd>M</kbd> island map</li>
-            <li><kbd>L</kbd> day / sunset / night</li>
-            <li><kbd>X</kbd> slow-mo</li>
-            <li><kbd>V</kbd> mouse drive</li>
-            <li><kbd>U</kbd> underglow</li>
+            <li><kbd>J</kbd> jump</li>
+            <li><kbd>T</kbd> rewind</li>
+            <li><kbd>L</kbd> time of day</li>
+            <li><kbd>N</kbd> voice</li>
             <li><kbd>P</kbd> photo</li>
             <li><kbd>Esc</kbd> pause</li>
           </ul>
@@ -168,7 +170,6 @@
   <div id="pause" hidden>
     <div class="panel">
       <h3>Race control</h3>
-      <label class="row"><span>Impact blood</span><input type="checkbox" id="opt-gore" checked /></label>
       <label class="row"><span>Camera shake</span><input type="checkbox" id="opt-shake" checked /></label>
       <label class="row"><span>Light</span><select id="opt-light">
         <option value="sunset">Golden hour</option><option value="night">Night run</option>
@@ -182,7 +183,7 @@
         <button id="restart" type="button" class="ghost">RESTART</button>
         <a id="quit" class="ghost" href="?coast">GARAGE</a>
       </div>
-      <p class="tiny">Keyboard: Esc resume · R restart · C camera · P photo · G blood · F FPS</p>
+      <p class="tiny">Keyboard: Esc resume · R restart · C camera · P photo · N voice · L light · F FPS</p>
     </div>
   </div>
 

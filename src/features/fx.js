@@ -4,9 +4,9 @@ import * as T from 'three';
   Ground-truth effects for the coastal run:
    • tyre smoke and dust as GPU points (one draw call each)
    • sparks off the guardrail and rivals
-   • fading skid decals and blood decals (instanced, per-instance alpha)
+   • fading skid decals (instanced, per-instance alpha)
    • nitro flames and shockwave ring
-   • impact detection that feeds the drive bus, camera shake and the blood pass
+   • impact detection that feeds the drive bus, camera shake and the post flash
   Order 10 — after lighting, before post.
 */
 export const order = 10;
@@ -169,11 +169,11 @@ class Decals {
   }
 }
 
-function blotTexture(red = false) {
+function blotTexture() {
   const s = 128; const cv = document.createElement('canvas'); cv.width = cv.height = s;
   const g = cv.getContext('2d');
   g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, s, s);
-  g.fillStyle = red ? 'rgba(255,60,50,1)' : 'rgba(0,0,0,1)';
+  g.fillStyle = 'rgba(0,0,0,1)';
   for (let i = 0; i < 9; i++) {
     const x = s / 2 + (Math.random() - 0.5) * s * 0.55;
     const y = s / 2 + (Math.random() - 0.5) * s * 0.55;
@@ -197,16 +197,11 @@ export function install(ctx) {
 
   const smoke = new Particles(scene, low ? 90 : 260, { sprite: smokeTex, gravity: 0.35, drag: 0.955, fade: 1.5 });
   const sparks = new Particles(scene, low ? 60 : 160, { sprite: sparkTex, additive: true, gravity: -9.8, drag: 0.985, fade: 2.2 });
-  const mist = new Particles(scene, 90, { sprite: smokeTex, additive: false, gravity: 0.6, drag: 0.94, fade: 1.2 });
 
   const skid = new Decals(scene, low ? 260 : 620, blotTexture(false), { size: [1.0, 1.15], opacity: 0.5 });
   // tint skid marks dark, not black, so they sit in the asphalt
   skid.mesh.material.uniforms.uColor.value.setHex(0x111111);
-  const blood = new Decals(scene, low ? 30 : 70, blotTexture(true), { size: [2.6, 2.6], opacity: 0.95 });
-  blood.mesh.material.uniforms.uColor.value.setRGB(0.55, 0.06, 0.07);
-
-  // node-opaque blood decals sit above the asphalt
-  skid.mesh.renderOrder = 2; blood.mesh.renderOrder = 2.1;
+  skid.mesh.renderOrder = 2;
 
   // nitro flames: two additive cones that ride the exhausts
   const flameMat = new T.MeshBasicMaterial({
@@ -224,16 +219,16 @@ export function install(ctx) {
   shockwave.rotation.x = -Math.PI / 2; shockwave.visible = false; scene.add(shockwave);
   let shock = 0;
 
-  let lastSpeed = 0, lastHeading = 0, bloodClock = 0, nitroWas = false;
+  let lastSpeed = 0, lastHeading = 0, nitroWas = false;
   const rear = new T.Vector3(), rightV = new T.Vector3(), fwd = new T.Vector3();
 
-  ctx.on('start', () => { skid.clear(); blood.clear(); });
-  ctx.on('restart', () => { skid.clear(); blood.clear(); lastSpeed = 0; });
+  ctx.on('start', () => { skid.clear(); });
+  ctx.on('restart', () => { skid.clear(); lastSpeed = 0; });
 
 
 
   // Expose for other features / HUD
-  world.fx = { smoke, sparks, skid, blood, burst: (p, power = 1) => impact(p, power) };
+  world.fx = { smoke, sparks, skid, burst: (p, power = 1) => impact(p, power) };
   ctx.fx = world.fx;
 
   function impact(pos, power = 1) {
@@ -242,25 +237,6 @@ export function install(ctx) {
       const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 9 * power;
       sparks.spawn(pos, { x: Math.cos(a) * sp, y: 1 + Math.random() * 4 * power, z: Math.sin(a) * sp },
         { life: 0.4 + Math.random() * 0.6, size: 0.16 + Math.random() * 0.2, grow: -0.1, color: [1.6, 0.9, 0.35], alpha: 1 });
-    }
-    if (drive?.gore && power > 0.32) {
-      // stylised impact blood: mist plus a decal on the tarmac
-      const n2 = Math.round(power * 14);
-      for (let i = 0; i < n2; i++) {
-        const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 5 * power;
-        mist.spawn(pos, { x: Math.cos(a) * sp, y: 0.6 + Math.random() * 2.4, z: Math.sin(a) * sp },
-          { life: 0.5 + Math.random() * 0.7, size: 0.3 + Math.random() * 0.4, grow: 0.3, color: [0.42, 0.03, 0.05], alpha: 0.85 });
-      }
-      bloodClock -= 1;
-      if (bloodClock <= 0) {
-        bloodClock = 1;
-        for (let i = 0; i < 2; i++) {
-          const a = Math.random() * Math.PI * 2, r = Math.random() * 2.2;
-          blood.push(pos.x + Math.cos(a) * r, heightAt(pos.x, pos.z) + 0.04, pos.z + Math.sin(a) * r,
-            Math.random() * 6.28, 0.5 + Math.random() * 0.7);
-        }
-      }
-      drive.blood = Math.min(1, drive.blood + power * 0.45);
     }
     ctx.emit?.('impact', power, pos);
   }
@@ -331,8 +307,6 @@ export function install(ctx) {
 
     smoke.update(dt, heightAt);
     sparks.update(dt, heightAt);
-    mist.update(dt, heightAt);
     skid.update(dt, 0.05);
-    blood.update(dt, 0.012);
   });
 }

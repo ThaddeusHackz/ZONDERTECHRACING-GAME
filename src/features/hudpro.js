@@ -35,7 +35,6 @@ export function install(ctx) {
 
   /* -------------------------------------------------------------- options */
   const options = ctx.options = {
-    gore: localStorage.getItem('zt_gore') !== '0',
     shake: localStorage.getItem('zt_shake') !== '0',
     fps: localStorage.getItem('zt_fps') === '1',
     blur: localStorage.getItem('zt_blur') !== '0',
@@ -45,7 +44,6 @@ export function install(ctx) {
     ctx.grade.uniforms.uBlur.value = options.blur ? 1 : 0;
     ctx.grade.uniforms.uGrain.value = options.grain ? 1 : 0;
   }
-  if (ctx.setGore) ctx.setGore(options.gore);
 
   const wire = (id, key, after) => {
     const box = on(id); if (!box) return;
@@ -56,7 +54,6 @@ export function install(ctx) {
       after?.(box.checked);
     });
   };
-  wire('opt-gore', 'gore', (v) => ctx.setGore?.(v));
   wire('opt-shake', 'shake');
   wire('opt-fps', 'fps', (v) => { el.fps.style.display = v ? '' : 'none'; });
   wire('opt-blur', 'blur', (v) => { if (ctx.grade) ctx.grade.uniforms.uBlur.value = v ? 1 : 0; });
@@ -80,12 +77,6 @@ export function install(ctx) {
   on('restart')?.addEventListener('click', () => { setPause(false); ctx.restart?.(); });
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape') { if (!el.results.hidden) return; setPause(!paused); e.preventDefault(); }
-    if (e.code === 'KeyG') {
-      options.gore = !options.gore; on('opt-gore').checked = options.gore;
-      localStorage.setItem('zt_gore', options.gore ? '1' : '0');
-      ctx.setGore?.(options.gore);
-      ctx.toast?.(options.gore ? 'IMPACT BLOOD ON' : 'IMPACT BLOOD OFF', 'good');
-    }
     if (e.code === 'KeyF') {
       options.fps = !options.fps; on('opt-fps').checked = options.fps;
       el.fps.style.display = options.fps ? '' : 'none';
