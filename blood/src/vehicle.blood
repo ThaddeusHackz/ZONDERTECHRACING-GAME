@@ -1,0 +1,416 @@
+/// Driving model, ported from `src/vehicle.js`.
+/// Bicycle model with Pacejka-lite tyres, weight transfer, a gearbox and perfect-timing nitro.
+/// Ground is flat here (the JS version reads a height map; that comes with the window phase).
+/// Tests mirror `tests/handling.test.mjs`.
+namespace vehicle
+
+const IDLE_RPM: f64 = 700.0
+const NITRO_WINDOW: f64 = 1.2
+const PERFECT_MIN: f64 = 0.6
+const PERFECT_MAX: f64 = 0.85
+const TWO_PI: f64 = 6.283185307179586
+const GRAVITY: f64 = 9.81
+const DEFAULT_GEARS_LEN: u64 = 8
+
+/// Driver input for one step. `steer` in [-1, 1]; throttle, brake in [0, 1].
+pub struct Input {
+    steer: f64,
+    throttle: f64,
+    brake: f64,
+    handbrake: bool,
+    nitro: bool,
+}
+
+/// Drivetrain and chassis numbers a `Vehicle` is built from.
+pub struct Tuning {
+    mass: f64,
+    wheelbase: f64,
+    cg_h: f64,
+    torque: f64,
+    grip: f64,
+    gears: Vec<f64>,
+    final_ratio: f64,
+    wheel_r: f64,
+    redline: f64,
+    drag: f64,
+    steer: f64,
+}
+
+pub struct Vehicle {
+    mass: f64,
+    wheelbase: f64,
+    cg_front: f64,
+    cg_h: f64,
+    inertia: f64,
+    peak_torque: f64,
+    grip: f64,
+    gears: Vec<f64>,
+    final_ratio: f64,
+    wheel_r: f64,
+    redline: f64,
+    drag_c: f64,
+    steer_scale: f64,
+
+    pos_x: f64,
+    pos_z: f64,
+    heading: f64,
+    vel_x: f64,
+    vel_y: f64,
+    yaw_rate: f64,
+    gear: u64,
+    rpm: f64,
+    throttle: f64,
+    steer_angle: f64,
+    slip_front: f64,
+    slip_rear: f64,
+    pitch: f64,
+    roll: f64,
+    last_ax: f64,
+
+    nitro: f64,
+    nitro_phase: u64,
+    nitro_t: f64,
+    nitro_prev: bool,
+    nitro_active: bool,
+    boost: f64,
+    perfect_flash: f64,
+    nitro_window: f64,
+}
+
+/// The tuning used when a vehicle has no spec: the JavaScript defaults in `src/vehicle.js`.
+pub fn default_tuning() -> Tuning {
+    let gears = Vec.with_capacity<f64>(8)
+    gears.push(-3.2)
+    gears.push(0.0)
+    gears.push(3.4)
+    gears.push(2.3)
+    gears.push(1.7)
+    gears.push(1.32)
+    gears.push(1.06)
+    gears.push(0.88)
+    Tuning {
+        mass: 1450.0,
+        wheelbase: 2.65,
+        cg_h: 0.48,
+        torque: 520.0,
+        grip: 1.0,
+        gears: gears,
+        final_ratio: 3.6,
+        wheel_r: 0.34,
+        redline: 8200.0,
+        drag: 0.39,
+        steer: 1.0,
+    }
+}
+
+/// Copies a garage entry into the numbers the model runs on.
+pub fn tuning_of(s: fleet.Spec) -> Tuning {
+    Tuning {
+        mass: s.mass,
+        wheelbase: s.wheelbase,
+        cg_h: s.cg_h,
+        torque: s.torque,
+        grip: s.grip,
+        gears: s.gears.clone(),
+        final_ratio: s.final_ratio,
+        wheel_r: s.axles[1].r,
+        redline: s.redline,
+        drag: s.drag,
+        steer: s.steer,
+    }
+}
+
+pub fn absf(x: f64) -> f64 {
+    if x < 0.0 { 0.0 - x } else { x }
+}
+
+/// Sign as in JavaScript `Math.sign`: -1, 0 or 1.
+pub fn sgn(x: f64) -> f64 {
+    if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else { 0.0 }
+}
+
+pub fn clampf(x: f64, lo: f64, hi: f64) -> f64 {
+    if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+pub fn lerpf(a: f64, b: f64, t: f64) -> f64 {
+    a + (b - a) * t
+}
+
+/// Same as THREE.MathUtils.smoothstep.
+pub fn smoothstep(x: f64, lo: f64, hi: f64) -> f64 {
+    let t = clampf((x - lo) / (hi - lo), 0.0, 1.0)
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Pacejka-lite lateral force curve, in [-1, 1].
+pub fn tyre(slip: f64, peak: f64) -> f64 {
+    let b = 10.0 / peak
+    let c = 1.5
+    let e = 0.95
+    std.f64.sin(c * std.f64.atan(b * slip - e * (b * slip - std.f64.atan(b * slip))))
+}
+
+pub fn Vehicle.new(move t: Tuning) -> Vehicle {
+    let wheelbase = t.wheelbase
+    Vehicle {
+        mass: t.mass,
+        wheelbase: wheelbase,
+        cg_front: wheelbase * 0.47,
+        cg_h: t.cg_h,
+        inertia: t.mass * wheelbase * wheelbase / 4.0,
+        peak_torque: t.torque,
+        grip: t.grip,
+        gears: t.gears,
+        final_ratio: t.final_ratio,
+        wheel_r: t.wheel_r,
+        redline: t.redline,
+        drag_c: t.drag,
+        steer_scale: t.steer,
+        pos_x: 0.0,
+        pos_z: 0.0,
+        heading: 0.0,
+        vel_x: 0.0,
+        vel_y: 0.0,
+        yaw_rate: 0.0,
+        gear: 2,
+        rpm: IDLE_RPM,
+        throttle: 0.0,
+        steer_angle: 0.0,
+        slip_front: 0.0,
+        slip_rear: 0.0,
+        pitch: 0.0,
+        roll: 0.0,
+        last_ax: 0.0,
+        nitro: 1.0,
+        nitro_phase: 0,
+        nitro_t: 0.0,
+        nitro_prev: false,
+        nitro_active: false,
+        boost: 1.0,
+        perfect_flash: 0.0,
+        nitro_window: -1.0,
+    }
+}
+
+/// Puts the vehicle back at `x`, `z` facing `heading`, at rest, in second gear.
+pub fn Vehicle.reset(mut v: Vehicle, x: f64, z: f64, heading: f64) {
+    v.pos_x = x
+    v.pos_z = z
+    v.heading = heading
+    v.vel_x = 0.0
+    v.vel_y = 0.0
+    v.yaw_rate = 0.0
+    v.last_ax = 0.0
+    v.pitch = 0.0
+    v.roll = 0.0
+    v.slip_front = 0.0
+    v.slip_rear = 0.0
+    v.steer_angle = 0.0
+    v.gear = 2
+    v.rpm = IDLE_RPM
+    v.throttle = 0.0
+}
+
+pub fn Vehicle.speed_kmh(v: Vehicle) -> f64 {
+    absf(v.vel_x) * 3.6
+}
+
+pub fn Vehicle.torque_curve(v: Vehicle, rpm: f64) -> f64 {
+    let x = rpm / v.redline
+    v.peak_torque * (0.65 + 0.9 * x - 0.75 * x * x)
+}
+
+/// Perfect-timing nitro: tap to start the burn, tap again inside the window for a boosted perfect burn.
+pub fn Vehicle.update_nitro(mut v: Vehicle, dt: f64, inp: Input) {
+    let pressed = inp.nitro && !v.nitro_prev
+    v.nitro_prev = inp.nitro
+    v.perfect_flash = maxf(v.perfect_flash - dt, 0.0)
+    if pressed {
+        if v.nitro_phase == 0 && v.nitro > 0.08 {
+            v.nitro_phase = 1
+            v.nitro_t = 0.0
+        } else if v.nitro_phase == 1 && v.nitro_t >= PERFECT_MIN && v.nitro_t <= PERFECT_MAX {
+            v.nitro_phase = 2
+            v.perfect_flash = 1.2
+        }
+    }
+    if v.nitro_phase > 0 {
+        v.nitro_t += dt
+        let rate = if v.nitro_phase == 2 { 0.3 } else { 0.25 }
+        v.nitro -= rate * dt
+        if v.nitro <= 0.0 || (!inp.nitro && v.nitro_t > NITRO_WINDOW) {
+            v.nitro_phase = 0
+            v.nitro = maxf(v.nitro, 0.0)
+        }
+    } else {
+        v.nitro = clampf(v.nitro + 0.03 * dt, 0.0, 1.0)
+    }
+    v.nitro_active = v.nitro_phase > 0
+    v.boost = if v.nitro_phase == 2 { 2.0 } else if v.nitro_phase == 1 { 1.5 } else { 1.0 }
+    v.nitro_window = if v.nitro_phase == 1 && v.nitro_t < NITRO_WINDOW { v.nitro_t / NITRO_WINDOW } else { -1.0 }
+}
+
+/// One fixed step. Ignores non-positive or non-finite `dt`, as the JavaScript does.
+pub fn Vehicle.update(mut v: Vehicle, dt: f64, inp: Input) {
+    if !(dt > 0.0) || dt > 1.0e300 { return }
+    let g = GRAVITY
+    let k = v.mass / 1450.0
+    let vx = v.vel_x
+    let vy = v.vel_y
+    let speed = absf(vx)
+    let max_steer = lerpf(0.6, 0.12, clampf(speed / 70.0, 0.0, 1.0)) * v.steer_scale
+    v.steer_angle = inp.steer * max_steer
+    let wb = v.wheelbase
+    let b = v.cg_front
+    let c = wb - b
+    let ax = v.last_ax
+    let wf = maxf((c / wb) * v.mass * g - (v.cg_h / wb) * v.mass * ax, 0.2)
+    let wr = maxf((b / wb) * v.mass * g + (v.cg_h / wb) * v.mass * ax, 0.2)
+    // Blend out slip forces at walking speeds where slip angles become ill-conditioned.
+    let dynamic = smoothstep(std.f64.hypot(vx, vy), 1.0, 6.0)
+    let vxs = if speed > 1.5 { speed } else { 1.5 }
+    v.slip_front = std.f64.atan2(vy + v.yaw_rate * b, vxs) - v.steer_angle * sgn(vx)
+    v.slip_rear = std.f64.atan2(vy - v.yaw_rate * c, vxs)
+    let grip_r = if inp.handbrake { 0.45 } else { 1.0 }
+    let fyf = 0.0 - tyre(v.slip_front, 0.16) * wf * 1.15 * v.grip * dynamic
+    let fyr = 0.0 - tyre(v.slip_rear, 0.14) * wr * 1.1 * grip_r * v.grip * dynamic
+    v.throttle = inp.throttle
+    if vx <= 0.0 && inp.brake != 0.0 && inp.throttle == 0.0 && !inp.handbrake {
+        v.gear = 0
+    } else if vx >= 0.0 && inp.throttle != 0.0 && v.gear == 0 {
+        v.gear = 2
+    }
+    let ratio = v.gears[v.gear] * v.final_ratio
+    v.rpm = clampf(speed / v.wheel_r * absf(ratio) * 60.0 / TWO_PI, IDLE_RPM, v.redline)
+    let top = v.gears.len() - 1
+    if v.gear > 1 && v.rpm > v.redline * 0.93 && v.gear < top {
+        v.gear += 1
+    }
+    if v.gear > 2 && v.rpm < v.redline * 0.44 {
+        v.gear -= 1
+    }
+    v.update_nitro(dt, inp)
+    let reverse = v.gear == 0
+    let brake = if reverse { inp.throttle } else { inp.brake }
+    let drive = if brake != 0.0 {
+        0.0
+    } else if reverse {
+        if inp.handbrake { 0.0 } else { inp.brake }
+    } else {
+        inp.throttle
+    }
+    let fx = v.torque_curve(v.rpm) * drive * ratio / v.wheel_r * 0.88 * v.boost
+    fx = fx - (v.drag_c * vx * absf(vx) + 12.0 * k * vx)
+    let ay = (fyf * std.f64.cos(v.steer_angle) + fyr) / v.mass
+    let axn = fx / v.mass - fyf * std.f64.sin(v.steer_angle) / v.mass
+    v.yaw_rate += (fyf * std.f64.cos(v.steer_angle) * b - fyr * c) / v.inertia * dt
+    let parking = (1.0 - dynamic) * (1.0 - std.f64.exp(0.0 - 24.0 * dt))
+    v.yaw_rate += (vx * std.f64.tan(v.steer_angle) / wb - v.yaw_rate) * parking
+    let nvx = vx + (axn + v.yaw_rate * vy) * dt
+    let nvy = (vy + (ay - v.yaw_rate * vx) * dt) * (1.0 - parking)
+    // Brakes remove momentum but cannot propel the car through zero.
+    let hb = if inp.handbrake { 3000.0 } else { 0.0 }
+    let decel = (14000.0 * brake + hb) * k / v.mass
+    let removed = sgn(nvx) * minf(absf(nvx), decel * dt)
+    nvx = nvx - removed
+    v.last_ax = axn - removed / dt
+    if speed < 0.5 && drive == 0.0 {
+        nvx = nvx * std.f64.pow(0.9, 120.0 * dt)
+        if absf(nvx) < 0.001 { nvx = 0.0 }
+    }
+    if nvx == 0.0 && absf(nvy) < 0.001 {
+        nvy = 0.0
+        v.yaw_rate = 0.0
+    }
+    v.vel_x = nvx
+    v.vel_y = nvy
+    v.heading += v.yaw_rate * dt
+    let s = std.f64.sin(v.heading)
+    let co = std.f64.cos(v.heading)
+    v.pos_x += (nvx * s - nvy * co) * dt
+    v.pos_z += (nvx * co + nvy * s) * dt
+    let response = 1.0 - std.f64.pow(0.9, 120.0 * dt)
+    v.pitch += (0.0 - v.last_ax * 0.004 - v.pitch) * response
+    v.roll += (ay * 0.006 - v.roll) * response
+}
+
+pub fn maxf(a: f64, b: f64) -> f64 {
+    if a > b { a } else { b }
+}
+
+pub fn minf(a: f64, b: f64) -> f64 {
+    if a < b { a } else { b }
+}
+
+test "full lock at rest cannot move or rotate the chassis" {
+    let v = Vehicle.new(default_tuning())
+    let inp = Input { steer: 1.0, throttle: 0.0, brake: 0.0, handbrake: false, nitro: false }
+    for _ in 0..600 { v.update(1.0 / 120.0, inp) }
+    assert v.pos_x == 0.0 && v.pos_z == 0.0
+    assert v.heading == 0.0
+}
+
+test "brake stops before reversing; throttle stops before driving forward" {
+    let dt = 1.0 / 120.0
+    let v = Vehicle.new(default_tuning())
+    v.vel_x = 0.02
+    let stop = Input { steer: 1.0, throttle: 0.0, brake: 1.0, handbrake: false, nitro: false }
+    v.update(dt, stop)
+    assert v.vel_x == 0.0
+    v.update(dt, stop)
+    assert v.vel_x < 0.0
+    v.update(dt, stop)
+    assert v.heading < 0.0
+    let go = Input { steer: 1.0, throttle: 1.0, brake: 0.0, handbrake: false, nitro: false }
+    for _ in 0..20 {
+        if v.vel_x < 0.0 { v.update(dt, go) }
+    }
+    assert v.vel_x == 0.0
+    v.update(dt, go)
+    assert v.vel_x > 0.0
+}
+
+test "handbrake holds and body motion decays with elapsed time" {
+    for hz in [30u64, 60, 120, 240] {
+        let dt = 1.0 / (hz.to_f64())
+        let v = Vehicle.new(default_tuning())
+        v.pitch = 1.0
+        v.roll = 1.0
+        v.vel_x = 0.001
+        let inp = Input { steer: 1.0, throttle: 0.0, brake: 1.0, handbrake: true, nitro: false }
+        for _ in 0..(hz / 10) { v.update(dt, inp) }
+        assert v.vel_x == 0.0
+        assert absf(v.roll - std.f64.pow(0.9, 12.0)) < 1e-10
+        assert absf(v.pitch - std.f64.pow(0.9, 12.0)) < 0.0001
+    }
+}
+
+/// Runs three seconds of throttle and steer at a given refresh rate, in fixed 1/120 s steps.
+fn cornering_run(hz: u64) -> (f64, f64, f64, f64) {
+    let dt = 1.0 / 120.0
+    let v = Vehicle.new(default_tuning())
+    let inp = Input { steer: 0.1, throttle: 1.0, brake: 0.0, handbrake: false, nitro: false }
+    let frame = 1.0 / (hz.to_f64())
+    let acc = 0.0
+    for _ in 0..(3 * hz) {
+        acc += frame
+        while acc + 1e-12 >= dt {
+            v.update(dt, inp)
+            acc -= dt
+        }
+    }
+    assert v.speed_kmh() > 0.0
+    (v.pos_x, v.pos_z, v.heading, v.speed_kmh())
+}
+
+test "fixed-step cornering matches across refresh rates" {
+    let reference = cornering_run(120)
+    for hz in [30u64, 60, 144] {
+        let run = cornering_run(hz)
+        assert run.0 == reference.0
+        assert run.1 == reference.1
+        assert run.2 == reference.2
+        assert run.3 == reference.3
+    }
+}

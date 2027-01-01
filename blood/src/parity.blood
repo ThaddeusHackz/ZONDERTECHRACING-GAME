@@ -1,0 +1,35 @@
+/// Dev driver: runs the same scripted inputs through the Blood model and prints the trace.
+/// `tools/blood/parity.mjs` runs the JavaScript model with the same script; compare the two with
+/// `tools/blood/parity-compare.py`. Not part of the game.
+namespace parity
+
+/// Scripted inputs for 1200 steps at 120 Hz: throttle, then brake with counter-steer, then throttle,
+/// with two nitro taps (steps 120 and 205) so the perfect-timing window is exercised.
+fn input_at(step: u64) -> vehicle.Input {
+    let throttle = if step < 480 || step >= 720 { 1.0 } else { 0.0 }
+    let brake = if step >= 480 && step < 720 { 1.0 } else { 0.0 }
+    let steer = if step < 480 { 0.3 } else if step < 720 { -0.5 } else { 0.0 }
+    let nitro = (step >= 120 && step < 123) || (step >= 205 && step < 208)
+    vehicle.Input { steer: steer, throttle: throttle, brake: brake, handbrake: false, nitro: nitro }
+}
+
+fn run_one(id: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let g = fleet.garage()
+    for s in g {
+        if s.id == id {
+            let v = vehicle.Vehicle.new(vehicle.tuning_of(s))
+            for step in 0..1200 {
+                v.update(1.0 / 120.0, input_at(step))
+                if step % 120 == 119 {
+                    std.sys.Stdio.write_out("${id} ${step} ${v.pos_x} ${v.pos_z} ${v.heading} ${v.vel_x} ${v.vel_y} ${v.gear} ${v.rpm} ${v.nitro} ${v.boost} ${v.pitch} ${v.roll}\n")?
+                }
+            }
+        }
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    run_one("swift")?
+    run_one("howo-tx")?
+    run_one("shantui-sg21")?
+}
