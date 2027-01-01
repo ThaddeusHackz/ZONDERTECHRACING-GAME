@@ -1,0 +1,77 @@
+/// Tests for the CPU scene math in `scene3d.blood`.
+namespace scene3d
+
+fn near(a: f64, b: f64) -> bool {
+    let d = a - b
+    d < 1.0e-9 && d > -1.0e-9
+}
+
+fn tri_at(z: f64, color: u64) -> Tri {
+    Tri { a: v3(-1.0, -1.0, z), b: v3(1.0, -1.0, z), c: v3(0.0, 1.0, z), color: color }
+}
+
+test "the view axes are right-handed: up is +Y, and right is to the right of forward" {
+    let c = Camera.new(v3(0.0, 0.0, 0.0), 0.0, 0.0, 1.0, 1.0)
+    let f = Camera.forward(c)
+    let r = Camera.right(c)
+    let u = Camera.up(c)
+    assert near(f.z, 1.0) && near(f.x, 0.0)
+    assert near(u.y, 1.0)
+    assert near(dot3(r, f), 0.0) && near(dot3(r, u), 0.0)
+    // With right = forward x up and up = right x forward, right x up = -forward.
+    assert near(dot3(cross3(r, u), f), -1.0)
+}
+
+test "a point straight ahead projects to the centre of the frame" {
+    let c = Camera.new(v3(0.0, 0.0, 0.0), 0.0, 0.0, 1.0, 1.6)
+    let p = Camera.project(c, v3(0.0, 0.0, 10.0))
+    assert p.visible
+    assert near(p.x, 0.0) && near(p.y, 0.0)
+    assert near(p.depth, 10.0)
+}
+
+test "a point on the camera's right projects to positive x" {
+    let c = Camera.new(v3(0.0, 0.0, 0.0), 0.0, 0.0, 1.0, 1.6)
+    let r = Camera.right(c)
+    let p = Camera.project(c, add3(scale3(Camera.forward(c), 10.0), scale3(r, 2.0)))
+    assert p.visible
+    assert p.x > 0.0
+}
+
+test "the top edge of the frame is at y = 1 for a 90 degree field of view" {
+    let c = Camera.new(v3(0.0, 0.0, 0.0), 0.0, 0.0, 1.5707963267948966, 1.0)
+    let p = Camera.project(c, v3(0.0, 10.0, 10.0))
+    assert near(p.y, 1.0)
+}
+
+test "points at or behind the near plane are not visible" {
+    let c = Camera.new(v3(0.0, 0.0, 0.0), 0.0, 0.0, 1.0, 1.6)
+    assert !Camera.project(c, v3(0.0, 0.0, -5.0)).visible
+    assert !Camera.project(c, v3(0.0, 0.0, 0.05)).visible
+}
+
+test "pitch tilts the view: a point along the pitched forward is at the centre" {
+    let c = Camera.new(v3(3.0, 1.0, -2.0), 0.7, 0.4, 1.0, 1.6)
+    let p = Camera.project(c, add3(c.eye, scale3(Camera.forward(c), 12.0)))
+    assert near(p.x, 0.0) && near(p.y, 0.0)
+}
+
+test "triangles behind the camera are dropped and the rest come back far first" {
+    let c = Camera.new(v3(0.0, 0.0, 0.0), 0.0, 0.0, 1.0, 1.6)
+    let tris = Vec.with_capacity<Tri>(4)
+    tris.push(tri_at(5.0, 0x111111))
+    tris.push(tri_at(20.0, 0x222222))
+    tris.push(tri_at(-3.0, 0x333333))
+    tris.push(tri_at(9.0, 0x444444))
+    let out = sorted_visible(c, tris)
+    assert out.len() == 3
+    assert out[0].color == 0x222222
+    assert out[1].color == 0x444444
+    assert out[2].color == 0x111111
+}
+
+test "the centroid depth of a triangle is the mean of its corners along forward" {
+    let c = Camera.new(v3(0.0, 0.0, 0.0), 0.0, 0.0, 1.0, 1.6)
+    let t = Tri { a: v3(0.0, 0.0, 3.0), b: v3(0.0, 0.0, 6.0), c: v3(0.0, 0.0, 9.0), color: 0 }
+    assert near(Tri.depth(c, t), 6.0)
+}

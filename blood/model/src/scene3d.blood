@@ -1,0 +1,132 @@
+/// 3D scene math for the CPU renderer (Option A in `blood/docs/3d-plan.md`).
+/// Right-handed world, +Y up, the car drives along its heading with forward = (sin h, 0, cos h),
+/// the same convention as `vehicle.blood`. The camera projects to normalised device coordinates
+/// (x and y in [-1, 1] across the visible frame). Triangles are ordered back to front for the
+/// painter's algorithm. No depth buffer: the window draws in this order.
+namespace scene3d
+
+@derive(Copy)
+pub struct V3 { x: f64, y: f64, z: f64 }
+
+pub fn v3(x: f64, y: f64, z: f64) -> V3 {
+    V3 { x: x, y: y, z: z }
+}
+
+pub fn add3(a: V3, b: V3) -> V3 {
+    V3 { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }
+}
+
+pub fn sub3(a: V3, b: V3) -> V3 {
+    V3 { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }
+}
+
+pub fn scale3(a: V3, s: f64) -> V3 {
+    V3 { x: a.x * s, y: a.y * s, z: a.z * s }
+}
+
+pub fn dot3(a: V3, b: V3) -> f64 {
+    a.x * b.x + a.y * b.y + a.z * b.z
+}
+
+pub fn cross3(a: V3, b: V3) -> V3 {
+    V3 {
+        x: a.y * b.z - a.z * b.y,
+        y: a.z * b.x - a.x * b.z,
+        z: a.x * b.y - a.y * b.x,
+    }
+}
+
+/// A camera at `eye`, looking along `yaw` (around +Y) and tilted by `pitch` (up positive).
+/// `fov_y` is the full vertical field of view in radians.
+@derive(Copy)
+pub struct Camera {
+    eye: V3,
+    yaw: f64,
+    pitch: f64,
+    fov_y: f64,
+    aspect: f64,
+    near: f64,
+}
+
+pub fn Camera.new(eye: V3, yaw: f64, pitch: f64, fov_y: f64, aspect: f64) -> Camera {
+    Camera { eye: eye, yaw: yaw, pitch: pitch, fov_y: fov_y, aspect: aspect, near: 0.1 }
+}
+
+/// Unit forward vector of the camera.
+pub fn Camera.forward(c: Camera) -> V3 {
+    v3(std.f64.sin(c.yaw) * std.f64.cos(c.pitch), std.f64.sin(c.pitch), std.f64.cos(c.yaw) * std.f64.cos(c.pitch))
+}
+
+/// Unit right vector of the camera: forward x world up, so it stays level with the ground.
+/// Undefined when pitch is exactly +-90 degrees.
+pub fn Camera.right(c: Camera) -> V3 {
+    cross3(Camera.forward(c), v3(0.0, 1.0, 0.0))
+}
+
+/// Unit up vector of the camera, perpendicular to forward and right.
+pub fn Camera.up(c: Camera) -> V3 {
+    cross3(Camera.right(c), Camera.forward(c))
+}
+
+/// A projected point: normalised device x and y (in [-1, 1] across the frame when `visible`),
+/// and the distance along the view direction.
+@derive(Copy)
+pub struct Proj { x: f64, y: f64, depth: f64, visible: bool }
+
+/// Projects a world point. Points at or behind the near plane are not visible.
+pub fn Camera.project(c: Camera, p: V3) -> Proj {
+    let d = sub3(p, c.eye)
+    let z = dot3(d, Camera.forward(c))
+    if z <= c.near {
+        return Proj { x: 0.0, y: 0.0, depth: z, visible: false }
+    }
+    let t = std.f64.tan(c.fov_y * 0.5)
+    let x = dot3(d, Camera.right(c)) / (z * t * c.aspect)
+    let y = dot3(d, Camera.up(c)) / (z * t)
+    Proj { x: x, y: y, depth: z, visible: true }
+}
+
+/// A flat-shaded triangle in world space. `color` is 0xRRGGBB.
+@derive(Copy)
+pub struct Tri { a: V3, b: V3, c: V3, color: u64 }
+
+/// Depth of a triangle's centroid along the camera's view direction.
+pub fn Tri.depth(c: Camera, t: Tri) -> f64 {
+    let centroid = scale3(add3(add3(t.a, t.b), t.c), 1.0 / 3.0)
+    dot3(sub3(centroid, c.eye), Camera.forward(c))
+}
+
+/// Returns the triangles that are fully in front of the near plane, sorted back to front
+/// (largest depth first) for the painter's algorithm. Triangles with any vertex behind the
+/// near plane are dropped, not clipped.
+pub fn sorted_visible(c: Camera, tris: Vec<Tri>) -> Vec<Tri> {
+    let kept: Vec<Tri> = Vec.with_capacity<Tri>(tris.len())
+    for t in tris {
+        if Camera.project(c, t.a).visible && Camera.project(c, t.b).visible && Camera.project(c, t.c).visible {
+            kept.push(t)
+        }
+    }
+    // Selection by depth, largest first. n is a few hundred at most per frame.
+    let n = kept.len()
+    let used: Vec<bool> = Vec.with_capacity<bool>(n)
+    for _ in 0..n { used.push(false) }
+    let out: Vec<Tri> = Vec.with_capacity<Tri>(n)
+    for _ in 0..n {
+        let best: u64 = 0
+        let best_depth: f64 = -1.0e300
+        let found = false
+        for i in 0..n {
+            if !used[i] {
+                let d = Tri.depth(c, kept[i])
+                if !found || d > best_depth {
+                    best = i
+                    best_depth = d
+                    found = true
+                }
+            }
+        }
+        used[best] = true
+        out.push(kept[best])
+    }
+    out
+}
