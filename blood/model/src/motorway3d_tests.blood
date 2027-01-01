@@ -52,3 +52,68 @@ test "the loop closes: t near 1 is near the start, matching three.js" {
 test "control_points has one entry per control point" {
     assert control_points().len() == POINTS
 }
+
+test "arc table has DIVISIONS + 1 entries and ends at the loop length" {
+    let table = arc_table()
+    assert table.len() == DIVISIONS + 1
+    assert close(table[DIVISIONS], 2517.851606998099)
+}
+
+test "arc table is non-decreasing" {
+    let table = arc_table()
+    let ok = true
+    for i in 0..DIVISIONS {
+        if table[i + 1] < table[i] { ok = false }
+    }
+    assert ok
+}
+
+test "point_at matches three.js getPointAt at u = 0.25" {
+    let table = arc_table()
+    let p = point_at(table, 0.25)
+    assert close(p.x, -3.7739391038397008)
+    assert close(p.z, 571.415739947927)
+}
+
+test "point_at matches three.js getPointAt at u = 0.5" {
+    let table = arc_table()
+    let p = point_at(table, 0.5)
+    assert close(p.x, -115.24592079369512)
+    assert close(p.z, 37.431000326871974)
+}
+
+test "point_at matches three.js getPointAt at u = 0.75" {
+    let table = arc_table()
+    let p = point_at(table, 0.75)
+    assert close(p.x, -38.24374965651843)
+    assert close(p.z, -535.0980508332723)
+}
+
+test "tangent_at matches three.js getTangentAt" {
+    let table = arc_table()
+    let a = tangent_at(table, 0.25)
+    assert close(a.x, -0.9961436444484015)
+    assert close(a.z, 0.08773733313166478)
+    let b = tangent_at(table, 0.5)
+    assert close(b.x, 0.04565559681748926)
+    assert close(b.z, -0.998957239564957)
+}
+
+test "ribbon is two triangles per segment" {
+    let table = arc_table()
+    assert ribbon(table, 4, ROAD_HALF_W, ASPHALT).len() == 8
+    assert road().len() == 2 * ROAD_SAMPLES
+}
+
+test "ribbon is 18 m wide and lies on the ground" {
+    let table = arc_table()
+    let r = ribbon(table, 4, ROAD_HALF_W, ASPHALT)
+    let a = r[0].a
+    let b = r[0].b
+    assert close(std.f64.hypot(a.x - b.x, a.z - b.z), 2.0 * ROAD_HALF_W)
+    for tri in r {
+        assert tri.a.y == 0.0
+        assert tri.b.y == 0.0
+        assert tri.c.y == 0.0
+    }
+}

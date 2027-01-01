@@ -67,3 +67,92 @@ pub fn route_point(t: f64) -> scene3d.V3 {
     let z = axis(p0.z, p1.z, p2.z, p3.z, dt0, dt1, dt2, w)
     scene3d.v3(x, 0.0, z)
 }
+
+const DIVISIONS: u64 = 4000
+const ROAD_HALF_W: f64 = 9.0
+const ROAD_SAMPLES: u64 = 800
+const ASPHALT: u64 = 0x393e45
+
+fn seg_len(a: scene3d.V3, b: scene3d.V3) -> f64 {
+    std.f64.hypot(a.x - b.x, a.z - b.z)
+}
+
+/// Cumulative arc length at each of `DIVISIONS + 1` evenly spaced curve parameters.
+/// Port of three.js `Curve.getLengths` with `arcLengthDivisions = 4000`.
+pub fn arc_table() -> Vec<f64> {
+    let out = Vec.with_capacity<f64>(DIVISIONS + 1)
+    let last = route_point(0.0)
+    let sum = 0.0
+    out.push(0.0)
+    for p in 1..(DIVISIONS + 1) {
+        let cur = route_point(p.to_f64() / DIVISIONS.to_f64())
+        sum += seg_len(cur, last)
+        out.push(sum)
+        last = cur
+    }
+    out
+}
+
+/// Curve parameter t for arc fraction u, by binary search and linear interpolation.
+/// Port of three.js `Curve.getUtoTmapping`.
+fn t_at_u(table: view Vec<f64>, u: f64) -> f64 {
+    let n = table.len()
+    let target = u * table[n - 1]
+    let lo: u64 = 0
+    let hi: u64 = n - 1
+    for _ in 0..16 {
+        let mid = (lo + hi) / 2
+        if table[mid] <= target {
+            lo = mid
+        } else {
+            hi = mid
+        }
+    }
+    let frac = (target - table[lo]) / (table[lo + 1] - table[lo])
+    (lo.to_f64() + frac) / (n - 1).to_f64()
+}
+
+/// Point at arc fraction u in [0, 1], as `getPointAt(u)`.
+pub fn point_at(table: view Vec<f64>, u: f64) -> scene3d.V3 {
+    route_point(t_at_u(table, u))
+}
+
+/// Unit tangent on the ground plane at arc fraction u, as `getTangentAt(u)`: a central difference
+/// of width 0.0001 in t, clamped to [0, 1].
+pub fn tangent_at(table: view Vec<f64>, u: f64) -> scene3d.V3 {
+    let t = t_at_u(table, u)
+    let t1 = if t - 0.0001 < 0.0 { 0.0 } else { t - 0.0001 }
+    let t2 = if t + 0.0001 > 1.0 { 1.0 } else { t + 0.0001 }
+    let a = route_point(t1)
+    let b = route_point(t2)
+    let dx = b.x - a.x
+    let dz = b.z - a.z
+    let len = std.f64.hypot(dx, dz)
+    scene3d.v3(dx / len, 0.0, dz / len)
+}
+
+/// Flat road ribbon of `n` segments, `half_w` either side of the centreline. Each segment is two
+/// triangles, both on y = 0. Ports the road mesh in `src/harbour.js` (the texture is not ported).
+pub fn ribbon(table: view Vec<f64>, n: u64, half_w: f64, color: u64) -> Vec<scene3d.Tri> {
+    let out = Vec.with_capacity<scene3d.Tri>(2 * n)
+    let lefts = Vec.with_capacity<scene3d.V3>(n + 1)
+    let rights = Vec.with_capacity<scene3d.V3>(n + 1)
+    for i in 0..(n + 1) {
+        let u = i.to_f64() / n.to_f64()
+        let p = point_at(table, u)
+        let t = tangent_at(table, u)
+        lefts.push(scene3d.v3(p.x + half_w * t.z, 0.0, p.z - half_w * t.x))
+        rights.push(scene3d.v3(p.x - half_w * t.z, 0.0, p.z + half_w * t.x))
+    }
+    for i in 0..n {
+        out.push(scene3d.Tri { a: lefts[i], b: rights[i], c: rights[i + 1], color: color })
+        out.push(scene3d.Tri { a: lefts[i], b: rights[i + 1], c: lefts[i + 1], color: color })
+    }
+    out
+}
+
+/// The motorway road surface, as drawn by the JavaScript game.
+pub fn road() -> Vec<scene3d.Tri> {
+    let table = arc_table()
+    ribbon(table, ROAD_SAMPLES, ROAD_HALF_W, ASPHALT)
+}
