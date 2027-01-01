@@ -69,6 +69,7 @@ function rainLines(count = 1400) {
 }
 
 export function install(ctx) {
+  if (ctx.world?.studio) return; // ZonderTech Island brings its own lighting (island-show.js)
   const { scene, sun, sunDir, hemi, sky, renderer } = ctx;
   const stored = (() => { try { return localStorage.getItem('zt_light'); } catch { return null; } })();
   let name = THEMES[stored] ? stored : 'sunset';

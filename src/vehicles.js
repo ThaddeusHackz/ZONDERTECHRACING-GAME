@@ -59,42 +59,42 @@ function preset({
 export const VEHICLES = [
   preset({
     blueprintRef: 43, heroRef: 1, id: 'swift', name: 'Chery Tiggo 2 Pro',
-    cls: 'Compact crossover', color: 0xe54535, kind: 'suv',
+    cls: 'Compact crossover', color: 0xeef0f2, kind: 'suv',
     mass: 1290, dimensions: { length: 4.20, width: 1.76, height: 1.57 },
     wheelbase: 2.555, drivetrain: 'FWD', torque: 295, grip: 1.07,
     radius: 0.36, lift: 0.14, stats: { speed: 6, accel: 6, handling: 9 }
   }),
   preset({
     blueprintRef: 44, heroRef: 2, id: 'ridge', name: 'Chery Tiggo 7 Pro Max',
-    cls: 'Mid-size SUV', color: 0x2055bd, kind: 'suv',
+    cls: 'Mid-size SUV', color: 0x85898e, kind: 'suv',
     mass: 1540, dimensions: { length: 4.50, width: 1.84, height: 1.70 },
     wheelbase: 2.670, drivetrain: 'FWD / AWD', torque: 395, grip: 1.09,
     lift: 0.18, stats: { speed: 7, accel: 7, handling: 9 }
   }),
   preset({
     blueprintRef: 25, heroRef: 3, id: 'cape', name: 'Chery Tiggo 8 Pro',
-    cls: '7-seater mid-size SUV', color: 0xf1eee6, kind: 'suv',
+    cls: '7-seater mid-size SUV', color: 0x0b0c0f, kind: 'suv',
     mass: 1680, dimensions: { length: 4.72, width: 1.86, height: 1.74 },
     wheelbase: 2.710, drivetrain: 'FWD / AWD', torque: 475, grip: 1.04,
     lift: 0.18, stats: { speed: 7, accel: 7, handling: 7 }
   }),
   preset({
     blueprintRef: 45, heroRef: 4, id: 'crown', name: 'Chery Tiggo 9',
-    cls: 'Flagship luxury SUV', color: 0x262834, kind: 'suv',
+    cls: 'Flagship luxury SUV', color: 0xf1f2f3, kind: 'suv',
     mass: 1850, dimensions: { length: 4.82, width: 1.93, height: 1.70 },
     wheelbase: 2.820, drivetrain: 'AWD', torque: 620, grip: 1.06,
     lift: 0.18, stats: { speed: 8, accel: 8, handling: 7 }
   }),
   preset({
     blueprintRef: 46, heroRef: 5, id: 'pulse', name: 'iCAUR 03 EV',
-    cls: 'Electric boxy 4x4', color: 0x88cdd1, kind: 'suv',
+    cls: 'Electric boxy 4x4', color: 0x777a7d, kind: 'suv',
     mass: 1790, dimensions: { length: 4.41, width: 1.91, height: 1.71 },
     wheelbase: 2.715, drivetrain: 'iWD (dual AWD)', torque: 670, grip: 1.10,
     lift: 0.24, stats: { speed: 8, accel: 9, handling: 8 }
   }),
   preset({
     blueprintRef: 47, heroRef: 6, id: 'spark', name: 'iCAUR V23 EV',
-    cls: 'Retro-modern electric 4x4', color: 0xe1b24c, kind: 'suv',
+    cls: 'Retro-modern electric 4x4', color: 0x66704a, kind: 'suv',
     mass: 1720, dimensions: { length: 4.22, width: 1.91, height: 1.84 },
     wheelbase: 2.735, drivetrain: 'AWD', torque: 560, grip: 1.02,
     lift: 0.24, stats: { speed: 7, accel: 8, handling: 7 }

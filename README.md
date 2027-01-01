@@ -22,6 +22,23 @@ tyre smoke / skid / spark / impact-blood FX, a full instrument HUD with minimap
 and delta, photo mode, gamepad rumble, and a C++/Rust tyre kernel that upgrades
 to wasm when you build it.
 
+## ZonderTech Island (default venue)
+
+The open-world master layout as one drivable diorama: beach, harbour city, red-dirt
+rally country, dam and gorge bridge, quarry mountain, tunnel and service park,
+joined by a 2+ km loop. The six photographed SUVs (Tiggo 2 Pro, 7 Pro, 8 Pro, 9,
+iCAUR 03 and V23) have their own procedural models; they are not licensed OEM assets.
+
+| Key | Action |
+|---|---|
+| `M` | Live island map (drag to orbit, scroll to zoom) |
+| `L` | Studio day / golden sunset / neon night |
+| `X` (hold) | Slow motion |
+| `V` | Mouse drive (move to steer, left gas, right brake) |
+| `U` | Underglow |
+
+The earlier venues remain at `?coast`, `?motorway`, `?tema` and `?coastal`.
+
 ## Controls
 
 | Action | Keyboard | Action | Keyboard |
