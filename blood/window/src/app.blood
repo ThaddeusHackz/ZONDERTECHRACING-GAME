@@ -78,6 +78,38 @@ fn pedal<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, label: str, style: ui.St
     }
 }
 
+/// Size of the 3D view, in points.
+const VIEW_W: f64 = 700.0
+const VIEW_H: f64 = 220.0
+/// The canvas triangle budget (`ui.canvas.CTX_TRIS`).
+const TRIS_PER_CANVAS: u64 = 128
+
+/// Chase camera: seven metres behind the car (at the origin, facing its heading), looking down a little.
+fn view_camera(h: f64) -> scene3d.Camera {
+    let eye = scene3d.v3(0.0 - std.f64.sin(h) * 7.0, 2.8, 0.0 - std.f64.cos(h) * 7.0)
+    scene3d.Camera.new(eye, h, -0.3, 0.9, VIEW_W / VIEW_H)
+}
+
+fn rgb(color: u64) -> ui.Color {
+    ui.Color.srgb(((color / 65536) % 256).to_u8(), ((color / 256) % 256).to_u8(), (color % 256).to_u8(), 1.0)
+}
+
+/// Pixel position of a world point inside the view canvas (y grows downwards).
+fn pixel(cam: scene3d.Camera, p: scene3d.V3) -> ui.canvas.Pt {
+    let q = scene3d.Camera.project(cam, p)
+    ui.canvas.Pt.new((((q.x + 1.0) * 0.5) * VIEW_W).to_f32(), (((1.0 - q.y) * 0.5) * VIEW_H).to_f32())
+}
+
+/// Paints triangles `from..to` of the back-to-front list `tris` onto one canvas.
+fn paint_chunk(mut c: ui.canvas.Ctx, cam: scene3d.Camera, tris: view Vec<scene3d.Tri>, from: u64, to: u64) {
+    let i = from
+    while i < to {
+        let t = tris[i]
+        c.tri_solid(pixel(cam, t.a), pixel(cam, t.b), pixel(cam, t.c), rgb(t.color), 0u32)
+        i += 1
+    }
+}
+
 fn draw(s: State, mut v: ui.View<Msg>) {
     let t = ui.Theme.dark()
     let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(16.0) })
@@ -92,6 +124,12 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let sel = s.sel
     let steer: f64 = (if s.right_held { 1.0 } else { 0.0 }) - (if s.left_held { 1.0 } else { 0.0 })
     let rev = s.car.rpm / s.car.redline
+    // The car stays at the origin; the camera follows it. Triangles are sorted back to front.
+    let cam = view_camera(s.car.heading)
+    let world = car3d.place(car3d.local_tris(s.garage[sel]), s.car.heading, scene3d.v3(0.0, 0.0, 0.0))
+    let vis = scene3d.sorted_visible(cam, world)
+    let n = vis.len()
+    let chunks = (n + TRIS_PER_CANVAS - 1) / TRIS_PER_CANVAS
 
     v.row("root", ui.Box { h: .Fill, gap: 16.0, style: root }) { mut v =>
         v.on_input_masked(ui.InputMask.of(.Move), { move ev =>
@@ -133,7 +171,16 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     }
                 }
             }
-            v.row("pedals", ui.Box { gap: 12.0, h: .Fixed(120.0) }) { mut v =>
+            v.stack("view", ui.Box { h: .Fixed(VIEW_H.to_f32()), style: panel }) { mut v =>
+                for k in 0..chunks {
+                    let from = k * TRIS_PER_CANVAS
+                    let to = if from + TRIS_PER_CANVAS < n { from + TRIS_PER_CANVAS } else { n }
+                    v.canvas("car${k}", ui.Size { w: VIEW_W.to_f32(), h: VIEW_H.to_f32() }, { mut c, _t =>
+                        paint_chunk(mut c, cam, vis, from, to)
+                    })
+                }
+            }
+            v.row("pedals", ui.Box { gap: 12.0, h: .Fixed(100.0) }) { mut v =>
                 pedal(mut v, "brake", "Brake", pedal_style, Msg.Brake(true), Msg.Brake(false))
                 pedal(mut v, "throttle", "Throttle", pedal_style, Msg.Throttle(true), Msg.Throttle(false))
                 pedal(mut v, "left", "Steer left", pedal_style, Msg.Left(true), Msg.Left(false))

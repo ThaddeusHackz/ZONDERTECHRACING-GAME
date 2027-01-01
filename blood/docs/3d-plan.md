@@ -1,6 +1,6 @@
 # 3D scene plan (Blood port)
 
-Status: Option A chosen. Slice 1 done (camera, projection, painter's sort, tests in `blood/model`). Slices 2 to 4 not started.
+Status: Option A chosen. Slice 1 done (camera, projection, painter's sort, tests in `blood/model`). Slice 2 done in code: the car from fleet dimensions (`car3d.blood`, tests) and a chase-camera view in the window, split over canvases. The window build and its rendering are not verified here. Slices 3 and 4 not started.
 
 ## What the JavaScript game draws
 
@@ -42,7 +42,7 @@ The Blood window currently draws only 2D panels. Nothing in the 3D scene exists 
 ## Suggested slices (Option A)
 
 1. **Done.** Camera, projection and painter's sort in `model/src/scene3d.blood`, with 8 tests. No window yet.
-2. A car drawn from its fleet dimensions (boxes for body, wheels), on a canvas in the window.
+2. **Done in code.** A car drawn from its fleet dimensions (boxes for body, wheels), on canvases in the window.
 3. A flat road strip that follows the car's position.
 4. World props, atmosphere and the remaining JS scene parts, one slice at a time.
 

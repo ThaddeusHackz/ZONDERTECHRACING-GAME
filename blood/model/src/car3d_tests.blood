@@ -1,0 +1,90 @@
+/// Tests for the procedural car geometry in `car3d.blood`.
+namespace car3d
+
+fn near(a: f64, b: f64) -> bool {
+    let d = a - b
+    d < 1.0e-9 && d > -1.0e-9
+}
+
+/// Local geometry for the Chery Tiggo 2 Pro (id `swift`), the first garage entry.
+fn swift_tris() -> Vec<scene3d.Tri> {
+    for s in fleet.garage() {
+        if s.id == "swift" { return local_tris(s) }
+    }
+    Vec.with_capacity<scene3d.Tri>(0)
+}
+
+fn swift_wheels() -> u64 {
+    for s in fleet.garage() {
+        if s.id == "swift" { return fleet.wheel_count(s) }
+    }
+    0
+}
+
+test "a two-axle car is one body box and four wheel boxes" {
+    assert swift_wheels() == 4
+    assert swift_tris().len() == 12 + 12 * 4
+}
+
+test "every entry gets one box for the body and twelve triangles per wheel box" {
+    for s in fleet.garage() {
+        let tris = local_tris(s)
+        assert tris.len() == 12 + 12 * fleet.wheel_count(s)
+    }
+}
+
+test "wheels touch the ground and the roof sits at the fleet height" {
+    let tris = swift_tris()
+    let lo = 1.0e300
+    let hi = -1.0e300
+    for t in tris {
+        for p in [t.a, t.b, t.c] {
+            if p.y < lo { lo = p.y }
+            if p.y > hi { hi = p.y }
+        }
+    }
+    assert near(lo, 0.0)
+    assert near(hi, 1.57)
+}
+
+test "the body spans the fleet length along the forward axis" {
+    let tris = swift_tris()
+    let lo = 1.0e300
+    let hi = -1.0e300
+    for t in tris {
+        for p in [t.a, t.b, t.c] {
+            if p.z < lo { lo = p.z }
+            if p.z > hi { hi = p.z }
+        }
+    }
+    // Wheels sit inside the body length, so the body sets the extent.
+    assert near(hi - lo, 4.2)
+}
+
+test "heading zero leaves the geometry where it is" {
+    let tris = swift_tris()
+    let before = tris[0].a
+    let placed = place(tris, 0.0, scene3d.v3(0.0, 0.0, 0.0))
+    assert near(placed[0].a.x, before.x)
+    assert near(placed[0].a.z, before.z)
+}
+
+test "a quarter turn maps local forward onto the world X axis" {
+    let tri = scene3d.Tri { a: scene3d.v3(0.0, 0.0, 1.0), b: scene3d.v3(1.0, 0.0, 0.0), c: scene3d.v3(0.0, 1.0, 0.0), color: 0 }
+    let placed = place(vec_of(tri), 1.5707963267948966, scene3d.v3(0.0, 0.0, 0.0))
+    assert near(placed[0].a.x, 1.0) && near(placed[0].a.z, 0.0)
+    assert near(placed[0].b.x, 0.0) && near(placed[0].b.z, -1.0)
+    assert near(placed[0].c.y, 1.0)
+}
+
+fn vec_of(t: scene3d.Tri) -> Vec<scene3d.Tri> {
+    let v = Vec.with_capacity<scene3d.Tri>(1)
+    v.push(t)
+    v
+}
+
+test "shading darkens a colour without changing its hue ordering" {
+    assert car3d.shade(0xff8040, 1.0) == 0xff8040
+    assert car3d.shade(0xff8040, 0.0) == 0
+    assert car3d.shade(0x804020, 0.5) == 0x402010
+}

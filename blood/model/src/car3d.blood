@@ -1,0 +1,81 @@
+/// Procedural car geometry for the CPU renderer: one box for the body and one box per wheel,
+/// sized from the vehicle's fleet dimensions. Local frame: +Z forward, +Y up, origin on the ground
+/// under the middle of the car. `place` turns local geometry into world space for a heading.
+namespace car3d
+
+const WHEEL_COLOR: u64 = 0x1a1a1a
+const WHEEL_THICKNESS: f64 = 0.24
+
+/// Shades a 0xRRGGBB colour by `k` (0..1).
+pub fn shade(color: u64, k: f64) -> u64 {
+    let r = ((color / 65536) % 256).to_f64() * k
+    let g = ((color / 256) % 256).to_f64() * k
+    let b = (color % 256).to_f64() * k
+    (r.to_u64() % 256) * 65536 + (g.to_u64() % 256) * 256 + (b.to_u64() % 256)
+}
+
+/// Appends the 12 triangles of an axis-aligned box centred on `c` with half-sizes `h`.
+/// Top faces are brightest, sides mid-tone, bottom darkest, so the flat shading reads as a solid.
+pub fn push_box(mut out: Vec<scene3d.Tri>, c: scene3d.V3, h: scene3d.V3, color: u64) {
+    let p: [scene3d.V3; 8] = [
+        scene3d.v3(c.x - h.x, c.y - h.y, c.z - h.z),
+        scene3d.v3(c.x + h.x, c.y - h.y, c.z - h.z),
+        scene3d.v3(c.x + h.x, c.y + h.y, c.z - h.z),
+        scene3d.v3(c.x - h.x, c.y + h.y, c.z - h.z),
+        scene3d.v3(c.x - h.x, c.y - h.y, c.z + h.z),
+        scene3d.v3(c.x + h.x, c.y - h.y, c.z + h.z),
+        scene3d.v3(c.x + h.x, c.y + h.y, c.z + h.z),
+        scene3d.v3(c.x - h.x, c.y + h.y, c.z + h.z),
+    ]
+    // Each face: four corners in order, with its shade.
+    let faces: [(u64, u64, u64, u64, f64); 6] = [
+        (0, 1, 2, 3, 0.80),  // back (-Z)
+        (4, 5, 6, 7, 0.80),  // front (+Z)
+        (0, 3, 7, 4, 0.70),  // left (-X)
+        (1, 2, 6, 5, 0.70),  // right (+X)
+        (0, 1, 5, 4, 0.45),  // bottom (-Y)
+        (3, 2, 6, 7, 1.00),  // top (+Y)
+    ]
+    for f in faces {
+        let col = shade(color, f.4)
+        out.push(scene3d.Tri { a: p[f.0], b: p[f.1], c: p[f.2], color: col })
+        out.push(scene3d.Tri { a: p[f.0], b: p[f.2], c: p[f.3], color: col })
+    }
+}
+
+/// Local-frame geometry for a garage entry: body box, then one box per wheel.
+/// Each axle has two wheels, or four when it is dual. Wheels sit on the ground at the axle's z.
+pub fn local_tris(s: fleet.Spec) -> Vec<scene3d.Tri> {
+    let wheel_r = s.axles[1].r
+    let track = s.axles[1].track
+    let out: Vec<scene3d.Tri> = Vec.with_capacity<scene3d.Tri>(12 + 12 * fleet.wheel_count(s))
+    // Body: full width and length, from the top of the wheels up to the roof.
+    let body_h = (s.height - wheel_r) * 0.5
+    push_box(mut out, scene3d.v3(0.0, wheel_r + body_h, 0.0), scene3d.v3(s.width * 0.5, body_h, s.length * 0.5), s.color)
+    for a in s.axles {
+        for side in [-1.0f64, 1.0f64] {
+            push_box(mut out, scene3d.v3(side * track, wheel_r, a.z), scene3d.v3(WHEEL_THICKNESS, wheel_r, wheel_r * 0.5), WHEEL_COLOR)
+            if a.dual {
+                push_box(mut out, scene3d.v3(side * (track + 0.3), wheel_r, a.z), scene3d.v3(WHEEL_THICKNESS, wheel_r, wheel_r * 0.5), WHEEL_COLOR)
+            }
+        }
+    }
+    out
+}
+
+/// Turns local geometry into world space: rotated by `heading` (same convention as the driving
+/// model, forward = (sin h, 0, cos h)) and moved to `origin`.
+pub fn place(tris: Vec<scene3d.Tri>, heading: f64, origin: scene3d.V3) -> Vec<scene3d.Tri> {
+    let s = std.f64.sin(heading)
+    let c = std.f64.cos(heading)
+    let out: Vec<scene3d.Tri> = Vec.with_capacity<scene3d.Tri>(tris.len())
+    for t in tris {
+        out.push(scene3d.Tri { a: rot(t.a, s, c, origin), b: rot(t.b, s, c, origin), c: rot(t.c, s, c, origin), color: t.color })
+    }
+    out
+}
+
+fn rot(p: scene3d.V3, s: f64, c: f64, origin: scene3d.V3) -> scene3d.V3 {
+    // Local +Z maps to (s, 0, c); local +X maps to (c, 0, -s).
+    scene3d.add3(scene3d.v3(p.x * c + p.z * s, p.y, 0.0 - p.x * s + p.z * c), origin)
+}
