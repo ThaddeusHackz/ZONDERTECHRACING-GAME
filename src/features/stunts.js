@@ -63,7 +63,6 @@ export function install(ctx) {
       v.localV.multiplyScalar(0.42);
       v.vel.multiplyScalar(0.42);
       v.yawRate = 0;
-      ctx.toast?.('WIPEOUT!', 'bad');
       ctx.audio?.beep?.(90, 0.25, 'sawtooth', 0.2, -40);
       state.roll = state.pitch = state.spin = 0;
       return landed;

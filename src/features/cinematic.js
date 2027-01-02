@@ -13,7 +13,6 @@ export const order = 30;
 export function install(ctx) {
   const { camera, reducedMotion } = ctx;
   const cinema = document.getElementById('cinema');
-  const flashScreen = document.getElementById('flash-screen');
   const shake = { t: 0, punch: 0 };
   let intro = 0;
   let photo = false;
@@ -28,8 +27,6 @@ export function install(ctx) {
     // photo-matched stages run their own countdown swoop (stage-look.js)
     intro = ctx.world?.cinematic ? 0 : 3.6;
     if (intro) cinema.classList.add('on');
-    flashScreen.classList.add('on');
-    setTimeout(() => flashScreen.classList.remove('on'), 130);
     setTimeout(() => cinema.classList.remove('on'), 4200);
     ctx.camMode = 0;
   });
@@ -37,7 +34,7 @@ export function install(ctx) {
 
   ctx.on('impact', (power) => {
     if (!canShake()) return;
-    shake.punch = Math.min(1.3, shake.punch + power * 0.85);
+    shake.punch = Math.min(0.3, shake.punch + power * 0.2);
   });
 
   function setPhoto(next) {

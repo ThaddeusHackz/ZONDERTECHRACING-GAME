@@ -57,12 +57,14 @@ export function install(ctx) {
   addEventListener('keydown', e => { if (e.code === 'KeyL' && !e.repeat) ctx.setLightTheme(names[(names.indexOf(time) + 1) % names.length]); });
 
   // ---- cameras
+  if (world.showroom) { ctx.showroom = world.showroom; ctx.showroomYaw = -Math.PI / 2 - 0.25; }
   const heroPos = new T.Vector3(...world.hero.pos), heroLook = new T.Vector3(...world.hero.look);
   const chasePos = new T.Vector3(), chaseLook = new T.Vector3(), tmp = new T.Vector3();
   let clock = 0;
   const previous = ctx.freeCam;
   ctx.freeCam = dt => {
     if (previous?.(dt)) return true;
+    if (!ctx.running && ctx.showroom) return false; // orbit the selected car on the forecourt
     const race = ctx.meeting?.race, v = ctx.vehicle;
     clock += dt;
     let k = 0;

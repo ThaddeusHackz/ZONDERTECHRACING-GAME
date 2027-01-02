@@ -4,6 +4,15 @@
 
 <p align="center"><a href="https://zondertech-racing.vercel.app"><img src="docs/readme/preview.gif" alt="ZONDERTECH RACING interface in motion" width="85%"></a></p>
 
+# Blueprint fleet, service park and new feel
+
+- **Seven SUVs traced from the blueprint sheets** (`src/blueprintCars.js`): Tank 700, Tiggo 2 Pro, Tiggo 7 Pro Max, Tiggo 9, iCAUR 03 and iCAUR V23 use the sheets' outlines and real wheelbases.
+- **Dealer garage**: Zonda Tec's official colour photos (or 360° frames for the Tank 300), then the 3D model on a turntable. Photos are hotlinked from zondatec.com and belong to Zonda Tec Ghana; get written permission before any commercial release.
+- **ZonderTech service park** (`src/stages/facility.js`) beside the expressway.
+- **Steering**: rate-shaped input, counter-steer assist, draggable on-screen wheel, drift-angle readout.
+- **Co-driver calls, near-miss combos, tail-light trails, nitro underglow, finish fireworks.**
+- **Crashes no longer flash, dim or cover the screen.** Still no blood.
+
 # Ghana Stages · four photo-matched tracks
 
 The default build now ships four golden-hour stages modelled on the reference photography, built procedurally in `src/stages/`.

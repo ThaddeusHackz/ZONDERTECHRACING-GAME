@@ -137,7 +137,7 @@ const hud = new Hud();
 const audio = new EngineAudio();
 const drift = new DriftScorer();
 const board = new Leaderboard();
-ctx.drift = drift; ctx.input = input;
+ctx.drift = drift; ctx.input = input; ctx.audio = audio;
 let running = false, lastLap = 0, orbit = 0, remainder = 0, padDown = false;
 const CAM_CYCLE = [0, 1, 2, 4, 5, 6]; // photo mode (3) is owned by the P key
 addEventListener('keydown', e => {
@@ -164,8 +164,14 @@ function updateCamera(dt) {
   if (!running) {
     const at = ctx.showroom || vehicle.pos;
     orbit += dt * (reducedMotion.matches ? 0 : 0.3);
+    if (ctx.showroomYaw !== undefined && ctx.showroom) { // fixed forecourt view: the car turns, not the world
+      const yaw = ctx.showroomYaw + Math.sin(orbit * 0.4) * 0.22, d = 10.5 * cs;
+      camera.position.set(at.x + Math.sin(yaw) * d, at.y + 3.1 * cs, at.z + Math.cos(yaw) * d);
+      camera.lookAt(at.x, at.y + 0.6 * cs, at.z); camPos.copy(vehicle.pos).add(up.set(0, 3, 0));
+    } else {
     camera.position.set(at.x + Math.sin(orbit) * 7 * cs, at.y + 1.9 * cs, at.z + Math.cos(orbit) * 7 * cs);
     camera.lookAt(at.x, at.y + 0.6 * cs, at.z); camPos.copy(vehicle.pos).add(up.set(0, 3, 0));
+    }
   } else {
     const f = vehicle.forward(), cockpit = ctx.camMode === 2;
     car.root.visible = !cockpit; dash.hidden = !cockpit;
@@ -173,13 +179,18 @@ function updateCamera(dt) {
     const [back, rise] = [[-7 * cs, 2.6 * cs], [-12 * cs, 4.5 * cs], [0.3, 1.4 * cs]][ctx.camMode];
     const target = vehicle.pos.clone().addScaledVector(f, back); target.y += rise;
     camPos.lerp(target, cockpit ? 1 : 1 - Math.exp(-dt * 8));
+    if (!cockpit && ctx.camMode < 3) { // spins and crashes must never pull the camera into the car
+      const dx = camPos.x - vehicle.pos.x, dz = camPos.z - vehicle.pos.z, gap = Math.hypot(dx, dz) || 0.001, min = Math.abs(back) * 0.85;
+      if (gap < min) { camPos.x = vehicle.pos.x + dx / gap * min; camPos.z = vehicle.pos.z + dz / gap * min; }
+      camPos.y = Math.max(camPos.y, vehicle.pos.y + rise * 0.9);
+    }
     if (!cockpit) camPos.y = Math.max(camPos.y, world.heightAt(camPos.x, camPos.z) + 0.9);
     camera.position.copy(camPos);
     if (!reducedMotion.matches && vehicle.nitroActive) { const a = vehicle.boost > 1.6 ? 0.1 : 0.05; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; }
     look.copy(vehicle.pos).addScaledVector(f, 6); look.y = world.heightAt(look.x, look.z) + cs;
     camera.lookAt(look);
   }
-  const desiredFov = reducedMotion.matches ? 65 : 65 + Math.min(vehicle.speedKmh() / 10, 25) + (vehicle.nitroActive ? (vehicle.boost > 1.6 ? 14 : 8) : 0);
+  const desiredFov = reducedMotion.matches ? 65 : 62 + Math.min(vehicle.speedKmh() / 14, 17) + (vehicle.nitroActive ? (vehicle.boost > 1.6 ? 9 : 5) : 0);
   camera.fov += ((running ? desiredFov : 48) - camera.fov) * (1 - Math.exp(-6 * dt));
   camera.updateProjectionMatrix();
 }

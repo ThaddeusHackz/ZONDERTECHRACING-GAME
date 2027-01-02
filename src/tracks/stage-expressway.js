@@ -2,12 +2,15 @@ import * as T from 'three';
 import { Batch, V, hash, fbm, S, lerp, terrainMesh, road, guardrail, water, horizon, samplesOf, ribbon, std } from '../stages/kit.js';
 import { ROAD_HALF, coastBend as bend } from '../stages/routes.js';
 import * as P from '../stages/props.js';
+import { facility } from '../stages/facility.js';
 import { palms, bushes, rocks, grass } from '../stages/flora.js';
 import { assemble, scatter } from '../stages/stage.js';
 
 // Reference: golden-hour Accra–Tema coastal expressway, Atlantic and Tema port on the left, towers on the right.
 const shore = z => bend(z) - 40;
 const natural = (x, z) => lerp(-6, 2.1 + (x > bend(z) + 120 ? (fbm(x * 0.02, z * 0.02) - 0.5) * 4 : 0), S(x, shore(z) - 12, shore(z) + 4));
+
+const HZ = -40, HX = 128;
 
 function build(scene, low, { terr, uniforms, every }) {
   terrainMesh(scene, terr, {
@@ -45,6 +48,8 @@ function build(scene, low, { terr, uniforms, every }) {
     rockList.push({ x, y: terr.sample(x, z) + 0.35, z: z + hash(k, z), s: 0.8 + hash(z * 3, k) * 1.25, ry: hash(z, k * 5) * 6, rx: hash(k, z * 2) });
   }
   for (let z = -440; z < 240; z += 46) { const bx = bend(z); P.lamp(b, bx - 6, 2.1, z, Math.PI, 11); P.lamp(b, bx + 6, 2.1, z, 0, 11); }
+  const hq = facility();
+  hq.position.set(bend(HZ) + HX, 2.25, HZ); hq.rotation.y = -Math.PI / 2; scene.add(hq);
   palms(scene, palmList);
   bushes(scene, bushList.filter((_, i) => i % 3 !== 0)); bushes(scene, bushList.filter((_, i) => i % 3 === 0), true);
   rocks(scene, rockList, 0xd9d4cc);
@@ -58,7 +63,8 @@ function build(scene, low, { terr, uniforms, every }) {
   b.box(15, 0.6, 3, 0xaaa397, fx + 44, 6.4, fz, 0, 0, -0.52);
 
   // skyline: named mid-rise blocks and glass towers, then hazy background city
-  const T3 = (x, z, w, h, d, k) => P.tower(scene, b, bend(z) + x, 2, z, w, h, d, k);
+  // the service park sits inland beside the start straight; towers make room for it
+  const T3 = (x, z, w, h, d, k) => (x > 60 && x < 185 && Math.abs(z - HZ) < 62) || P.tower(scene, b, bend(z) + x, 2, z, w, h, d, k);
   [[80, 60, 24, 20, 34, 2], [78, 12, 22, 17, 30, 0], [84, -42, 26, 25, 40, 1], [90, -100, 22, 34, 22, 0], [96, -160, 18, 62, 18, 1], [128, -130, 20, 46, 20, 2], [82, -215, 20, 22, 30, 2], [112, -240, 16, 50, 16, 1], [86, -300, 20, 38, 20, 0], [150, -60, 24, 42, 24, 1], [150, -210, 18, 55, 18, 0], [92, 120, 22, 14, 28, 2], [80, 180, 20, 18, 26, 0]].forEach(a => T3(...a));
   for (let i = 0; i < (low ? 60 : 170); i++) {
     const z = -600 + hash(i, 1) * 820, x = 130 + hash(i, 2) * 210;
@@ -94,10 +100,10 @@ function build(scene, low, { terr, uniforms, every }) {
 
 export const track = {
   id: 'expressway', name: 'Coastal Expressway', venue: 'ACCRA–TEMA · PORT · GOLDEN HOUR · 2 LAPS', order: -5,
-  build: (scene, { low }) => assemble(scene, 'expressway', {
+  build: (scene, { low }) => Object.assign(assemble(scene, 'expressway', {
     natural, bounds: { x0: -180, x1: 380, z0: -560, z1: 340 }, step: 4,
     hero: { pos: [38, 58, 150], look: [-8, -4, -45] },
     look: { dir: [-0.52, 0.115, -0.85], sunGlow: 0xffca7a, sun: 0xffc488, sunI: 4.1, hemiSky: 0xd6deee, hemiGround: 0x8a735c, hemiI: 1.35, zenith: 0x8ea6c4, horizon: 0xf6d6ae, fog: 0xe8c8a8, fogD: 0.00135, exposure: 0.86, bloom: 0.3, clouds: 0.4 },
     build: env => build(scene, low, env),
-  }),
+  }), { showroom: new T.Vector3(bend(-40) + 104, 2.32, -58) }),
 };
