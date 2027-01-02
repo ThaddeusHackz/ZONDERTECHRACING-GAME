@@ -172,10 +172,7 @@ export function install(ctx) {
   const camDir = new T.Vector3();
   let t = 0, sunVisSmooth = 0, flashHold = 0;
 
-  ctx.on('impact', (strength) => {
-    drive.hurt = Math.min(1, drive.hurt + strength * 0.5);
-    drive.flash = Math.min(1.6, drive.flash + strength * 0.9);
-  });
+  // Crashes never dim, flash or cover the screen: feedback is sound, sparks and rumble only.
   ctx.on('finish', () => { flashHold = 1.2; });
   ctx.on('nitro', () => { drive.flash = Math.min(1.2, drive.flash + 0.4); });
 

@@ -476,3 +476,64 @@ kbd {
 /* photo-matched stages: let the scene be the hero */
 body.cinematic #menu { background: linear-gradient(90deg, rgba(8,10,14,.74) 0%, rgba(8,10,14,.34) 44%, rgba(8,10,14,0) 70%), linear-gradient(0deg, rgba(8,10,14,.62) 0%, rgba(8,10,14,0) 30%); }
 body.cinematic #speedlines { mix-blend-mode: screen; }
+
+/* crash feedback must never cover the road */
+.hud-bottom-left > .damage, .hud-bottom-left > .dmg, #dmg-wrap { display: none !important; }
+#swheel { position: absolute; left: 22px; bottom: 22px; width: 132px; text-align: center; }
+#swheel svg { width: 100%; pointer-events: auto; cursor: grab; touch-action: none; filter: drop-shadow(0 8px 18px rgba(0,0,0,.55)); }
+#swheel b { display: block; height: 20px; font-size: 14px; letter-spacing: .16em; color: #ffb547; font-style: italic; }
+.hud-bottom-left { margin-left: 150px; }
+@media (pointer: coarse) { #swheel { bottom: auto; top: 42%; left: 10px; width: 96px; opacity: .8; } .hud-bottom-left { margin-left: 0; } }
+/* ---------------- dealer garage */
+#dealer { position: absolute; right: 22px; top: 18px; width: 262px; z-index: 6; padding: 10px 12px; border-radius: 14px; background: rgba(10,13,18,.72); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(14px); color: #fff; }
+#dealer[hidden] { display: none; }
+#dealer header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+#dealer header span { font-size: 8px; letter-spacing: .16em; color: #ffb547; }
+#dealer figure { margin: 7px 0; height: 112px; border-radius: 8px; background: linear-gradient(#fff, #dfe3e6); display: grid; place-items: center; overflow: hidden; }
+#dealer img { max-width: 100%; max-height: 112px; object-fit: contain; touch-action: none; user-select: none; }
+#dealer.nophoto figure { display: none; }
+#dealer .swatches { display: flex; gap: 8px; }
+#dealer .swatches button { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); cursor: pointer; }
+#dealer .swatches button.on { border-color: #ffb547; box-shadow: 0 0 0 3px rgba(255,181,71,.35); }
+#dealer .load { height: 3px; margin: 8px 0 5px; background: rgba(255,255,255,.14); }
+#dealer .load i { display: block; height: 100%; background: linear-gradient(90deg, #28e0ff, #ffb547); }
+#dealer small { font-size: 8px; letter-spacing: .08em; color: rgba(255,255,255,.65); }
+@media (min-width: 901px) and (min-height: 600px) {
+  .menu-shade { background: linear-gradient(90deg, rgba(5,7,10,.7), transparent 45%), linear-gradient(0deg, rgba(5,7,10,.8), transparent 32%) !important; opacity: 1; }
+  .brand h1 { font-size: 34px !important; } .brand h1 span { font-size: 20px !important; } #logo { width: 48px !important; height: 48px !important; }
+  #routes { max-width: 560px; } #routes a { padding: 6px 10px !important; font-size: 9px !important; }
+  .hero { align-items: flex-end; } .hero-copy > p, .hero-keys { display: none !important; }
+  .hero-copy h2 { font-size: 30px !important; margin: 4px 0 !important; }
+  #garage .card { min-height: 0 !important; height: auto !important; padding: 8px 12px !important; }
+  #garage .card .stat, #garage .card .stat-l { display: none; }
+  #garage .card b { font-size: 12px !important; } #garage .card i { font-size: 8px !important; }
+  .menu-foot { display: none !important; }
+}
+@media (max-width: 900px), (max-height: 599px) { #dealer { display: none; } }
+@media (min-width: 901px) and (min-height: 600px) {
+  #menu .menu-frame { display: flex !important; flex-direction: column; height: 100%; width: 100%; max-width: none; min-height: 0; }
+  #menu .brand { flex-direction: column; align-items: flex-start; gap: 10px; }
+  #menu #routes { margin-left: 0; max-width: 430px; }
+  #menu .hero { flex: 1; min-height: 0; align-items: end; padding-bottom: 12px; }
+  #menu #garage { flex: none; }
+}
+/* let the forecourt scene through the menu */
+@media (min-width: 901px) and (min-height: 600px) {
+  body.cinematic #menu { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body.cinematic #menu::after { display: none; }
+}
+@media (max-width: 900px), (max-height: 599px) {
+  .hero-copy > p, .hero-keys { display: none; }
+  body.cinematic #menu { background: linear-gradient(180deg, rgba(6,8,12,.88), rgba(6,8,12,.35) 45%, rgba(6,8,12,.9)); }
+}
+@media (min-width: 901px) and (min-height: 600px) {
+  #menu { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); place-items: stretch; }
+  #menu .menu-frame > * { min-width: 0; }
+}
+#hype { position: absolute; left: 0; right: 0; top: 13%; text-align: center; font: italic 900 clamp(18px, 2.6vw, 34px) var(--ui); letter-spacing: .08em; opacity: 0; pointer-events: none; }
+#hype.on { animation: hype 1.4s ease-out both; }
+#hype.note { color: #fff; } #hype.miss { color: #ffb547; text-shadow: 0 0 22px #ff5a36; }
+@keyframes hype { 0% { opacity: 0; transform: scale(1.5); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: .95; } 100% { opacity: 0; transform: translateY(-14px); } }
+@media (max-width: 700px) {
+  .hud-cluster { transform: scale(.55); transform-origin: bottom right; bottom: 104px !important; right: 10px !important; }
+}

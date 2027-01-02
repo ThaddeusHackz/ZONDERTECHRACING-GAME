@@ -52,8 +52,11 @@ export class Vehicle {
     if (!Number.isFinite(dt) || dt <= 0) return;
     const g = 9.81, k = this.mass / 1450;
     const vx = this.localV.x, vy = this.localV.y, speed = Math.abs(vx);
-    const maxSteer = THREE.MathUtils.lerp(0.6, 0.12, Math.min(speed / 70, 1)) * (this.spec.steer || 1);
-    this.steerAngle = inp.steer * maxSteer;
+    const maxSteer = THREE.MathUtils.lerp(0.62, 0.17, Math.min(speed / 62, 1) ** 0.8) * (this.spec.steer || 1);
+    // Counter-steer assist: when the tail steps out, the front wheels follow the direction of travel.
+    const sliding = vx > 8 && Math.abs(this.slipRear) > 0.09;
+    const assist = sliding ? THREE.MathUtils.clamp(Math.atan2(vy, vx) * 0.65, -0.35, 0.35) : 0;
+    this.steerAngle = THREE.MathUtils.clamp(inp.steer * maxSteer + assist, -0.65, 0.65);
     const wb = this.wheelbase, b = this.cgFront, c = wb - b, ax = this.lastAx;
     const Wf = Math.max(0.2, (c / wb) * this.mass * g - (this.cgH / wb) * this.mass * ax);
     const Wr = Math.max(0.2, (b / wb) * this.mass * g + (this.cgH / wb) * this.mass * ax);
@@ -84,6 +87,8 @@ export class Vehicle {
     this.yawRate += (Fyf * Math.cos(this.steerAngle) * b - Fyr * c) / this.inertia * dt;
     const parking = (1 - dynamic) * (1 - Math.exp(-24 * dt));
     this.yawRate += (vx * Math.tan(this.steerAngle) / wb - this.yawRate) * parking;
+    // Yaw damping with the wheel centred stops fish-tailing without dulling turn-in.
+    if (!inp.handbrake) this.yawRate *= Math.exp(-1.6 * (1 - Math.min(1, Math.abs(inp.steer) * 3)) * dynamic * dt);
     let nvx = vx + (ax_ + this.yawRate * vy) * dt;
     let nvy = (vy + (ay_ - this.yawRate * vx) * dt) * (1 - parking);
     // Brakes remove momentum but cannot propel the car through zero.

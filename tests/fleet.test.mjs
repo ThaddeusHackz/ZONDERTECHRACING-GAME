@@ -11,6 +11,7 @@ const expected = [
   ['spark', 'iCAUR V23 EV', 6, 47, 'suv'],
   ['vista', 'Haval Jolion', 7, 48, 'suv'],
   ['tank300', 'GWM Tank 300', 8, 26, 'suv'],
+  ['summit', 'GWM Tank 700', 25, 50, 'suv'],
   ['hauler', 'GWM Poer Pickup', 9, 27, 'pickup'],
   ['delta', 'Dongfeng Rich 6', 10, 49, 'pickup'],
   ['howo-tx', 'Sinotruk HOWO TX 8x4 Tipper', 11, 28, 'tipper'],
@@ -35,9 +36,8 @@ const TRACKED_IDS = ['liugong-925e', 'shantui-sd22'];
 const wheelCount = car => car.axles.reduce((n, ax) => n + (ax.dual ? 4 : 2), 0);
 const byId = Object.fromEntries(cars.map(car => [car.id, car]));
 
-assert.equal(cars.length, 24, 'garage lists the 24 vehicles in the fleet build spec');
-assert.equal(new Set(cars.map(car => car.id)).size, 24, 'vehicle ids are unique');
-assert.equal(byId.summit, undefined, 'GWM Tank 700 is not in the 24-vehicle spec');
+assert.equal(cars.length, 25, 'garage lists the 24 fleet-spec vehicles plus the Tank 700 blueprint');
+assert.equal(new Set(cars.map(car => car.id)).size, 25, 'vehicle ids are unique');
 assert.deepEqual(
   cars.map(car => [car.id, car.name, car.heroRef, car.blueprintRef, car.kind]),
   expected,

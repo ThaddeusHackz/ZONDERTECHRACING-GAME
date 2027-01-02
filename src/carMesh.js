@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HERO_STYLE, heroBody, heroWheel } from './heroCars.js';
+import { BLUEPRINTS, blueprintBody, blueprintWheel } from './blueprintCars.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Procedural vehicle visuals. Passenger cars use carBody/pickupBody; heavy kinds use heavyBody.
 // Shapes are generic placeholders for each vehicle type, not OEM-faithful models.
@@ -237,8 +238,14 @@ function heavyBody(body, spec, paint) {
 export function createCarMesh(spec) {
   const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
   const paint = new THREE.MeshPhysicalMaterial({ color: spec.color ?? 0xd4140c, metalness: 0.6, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 });
-  const hero = !!(HERO_STYLE[spec.id] && spec.dimensions);
-  if (hero) {
+  const traced = !!(BLUEPRINTS[spec.id] && spec.dimensions);
+  const hero = !traced && !!(HERO_STYLE[spec.id] && spec.dimensions);
+  if (traced) {
+    // Pearl automotive paint, as on the blueprint sheets.
+    paint.metalness = 0.32; paint.roughness = 0.26; paint.envMapIntensity = 1.15;
+    blueprintBody(body, spec, paint);
+  }
+  else if (hero) {
     heroBody(body, spec, paint);
     // Matte paint for the iCAUR 03, studio gloss for the rest.
     if (spec.id === 'pulse') { paint.roughness = 0.48; paint.clearcoat = 0.25; }
@@ -255,7 +262,8 @@ export function createCarMesh(spec) {
   spec.axles.forEach(ax => {
     [-1, 1].forEach(side => {
       const w = new THREE.Group(); const spin = new THREE.Group(); w.add(spin);
-      if (hero) heroWheel(spin, spec.id, ax.r, side);
+      if (traced) blueprintWheel(spin, spec.id, side);
+      else if (hero) heroWheel(spin, spec.id, ax.r, side);
       else if (drawTyres) {
         const widths = ax.dual ? [0, -0.32] : [0];
         widths.forEach(off => {
@@ -271,9 +279,9 @@ export function createCarMesh(spec) {
   let dist = 0;
   return { root, paint, sync(v, dt) {
     root.position.copy(v.pos); root.rotation.set(0, v.heading, 0);
-    body.rotation.set(v.pitch, 0, v.roll);
+    body.rotation.set(v.pitch * 1.4, 0, v.roll * 1.7);
     dist += v.localV.x * dt;
-    wheels.forEach(o => { o.spin.rotation.x = dist / o.r; if (o.steer) o.w.rotation.y = v.steerAngle; });
+    wheels.forEach(o => { o.spin.rotation.x = dist / o.r; if (o.steer) o.w.rotation.y = v.steerAngle * 1.25; });
   } };
 }
 function tank(body, paint) {

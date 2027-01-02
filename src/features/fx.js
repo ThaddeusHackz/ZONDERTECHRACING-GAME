@@ -205,11 +205,11 @@ export function install(ctx) {
 
   // nitro flames: two additive cones that ride the exhausts
   const flameMat = new T.MeshBasicMaterial({
-    color: new T.Color(3.2, 1.5, 0.5), transparent: true, opacity: 0.9,
+    color: new T.Color(0.35, 1.1, 3.6), transparent: true, opacity: 0.9,
     blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
   });
-  const flameGeo = new T.ConeGeometry(0.17, 1.5, 10, 1, true);
-  flameGeo.rotateX(Math.PI / 2); flameGeo.translate(0, 0, 0.75);
+  const flameGeo = new T.ConeGeometry(0.09, 0.85, 10, 1, true);
+  flameGeo.rotateX(Math.PI / 2); flameGeo.translate(0, 0, 0.42);
   const flames = [-1, 1].map((s) => {
     const m = new T.Mesh(flameGeo, flameMat.clone());
     m.visible = false; scene.add(m); m.userData.side = s; return m;
@@ -217,7 +217,7 @@ export function install(ctx) {
   const shockwave = new T.Mesh(new T.RingGeometry(0.6, 0.9, 32),
     new T.MeshBasicMaterial({ color: new T.Color(2.2, 2.6, 3), transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }));
   shockwave.rotation.x = -Math.PI / 2; shockwave.visible = false; scene.add(shockwave);
-  let shock = 0;
+  let shock = 0, impactCool = 0;
 
   let lastSpeed = 0, lastHeading = 0, nitroWas = false;
   const rear = new T.Vector3(), rightV = new T.Vector3(), fwd = new T.Vector3();
@@ -232,11 +232,11 @@ export function install(ctx) {
   ctx.fx = world.fx;
 
   function impact(pos, power = 1) {
-    const n = Math.round(6 + power * 16);
+    const n = Math.round(4 + power * 8);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 9 * power;
       sparks.spawn(pos, { x: Math.cos(a) * sp, y: 1 + Math.random() * 4 * power, z: Math.sin(a) * sp },
-        { life: 0.4 + Math.random() * 0.6, size: 0.16 + Math.random() * 0.2, grow: -0.1, color: [1.6, 0.9, 0.35], alpha: 1 });
+        { life: 0.2 + Math.random() * 0.3, size: 0.07 + Math.random() * 0.08, grow: -0.1, color: [1.6, 0.9, 0.35], alpha: 1 });
     }
     ctx.emit?.('impact', power, pos);
   }
@@ -280,6 +280,7 @@ export function install(ctx) {
       rear.copy(v.pos).addScaledVector(fwd, -2.28).addScaledVector(rightV, f.userData.side * 0.55);
       f.position.copy(rear); f.position.y += 0.62;
       f.lookAt(rear.x - fwd.x, rear.y + 0.62, rear.z - fwd.z);
+      f.position.y = v.pos.y + 0.4;
       const s = 0.7 + Math.random() * 0.55;
       f.scale.set(s, s, s * (1.4 + Math.random() * 0.8));
       f.material.opacity = 0.55 + Math.random() * 0.4;
@@ -298,9 +299,11 @@ export function install(ctx) {
     const race = ctx.meeting?.race;
     const wallHit = race && Math.abs(race.lane) > 7.4 && speed > 40;
     const spun = Math.abs(v.heading - lastHeading) > 2.2 && speed > 30;
-    if (decel > 22 || wallHit || spun) {
+    impactCool = Math.max(0, impactCool - dt);
+    // one clean hit per contact: scraping a wall no longer stacks effects every frame
+    if ((decel > 22 || wallHit || spun) && impactCool === 0) {
+      impactCool = 0.7;
       const power = Math.min(1, Math.max(0.3, decel / 60 + (wallHit ? 0.5 : 0)));
-      if (ctx.drive) ctx.drive.damage = Math.min(1, (ctx.drive.damage || 0) + power * 0.3);
       impact(v.pos.clone().addScaledVector(fwd, 1.2), power);
     }
     lastSpeed = speed; lastHeading = v.heading;

@@ -59,17 +59,17 @@ function preset({
 export const VEHICLES = [
   preset({
     blueprintRef: 43, heroRef: 1, id: 'swift', name: 'Chery Tiggo 2 Pro',
-    cls: 'Compact crossover', color: 0xeef0f2, kind: 'suv',
+    cls: 'Compact crossover', color: 0xdedad1, kind: 'suv',
     mass: 1290, dimensions: { length: 4.20, width: 1.76, height: 1.57 },
     wheelbase: 2.555, drivetrain: 'FWD', torque: 295, grip: 1.07,
-    radius: 0.36, lift: 0.14, stats: { speed: 6, accel: 6, handling: 9 }
+    radius: 0.335, lift: 0.14, stats: { speed: 6, accel: 6, handling: 9 }
   }),
   preset({
     blueprintRef: 44, heroRef: 2, id: 'ridge', name: 'Chery Tiggo 7 Pro Max',
-    cls: 'Mid-size SUV', color: 0x85898e, kind: 'suv',
+    cls: 'Mid-size SUV', color: 0xdedad1, kind: 'suv',
     mass: 1540, dimensions: { length: 4.50, width: 1.84, height: 1.70 },
     wheelbase: 2.670, drivetrain: 'FWD / AWD', torque: 395, grip: 1.09,
-    lift: 0.18, stats: { speed: 7, accel: 7, handling: 9 }
+    radius: 0.355, lift: 0.18, stats: { speed: 7, accel: 7, handling: 9 }
   }),
   preset({
     blueprintRef: 25, heroRef: 3, id: 'cape', name: 'Chery Tiggo 8 Pro',
@@ -80,24 +80,24 @@ export const VEHICLES = [
   }),
   preset({
     blueprintRef: 45, heroRef: 4, id: 'crown', name: 'Chery Tiggo 9',
-    cls: 'Flagship luxury SUV', color: 0xf1f2f3, kind: 'suv',
+    cls: 'Flagship luxury SUV', color: 0xdedad1, kind: 'suv',
     mass: 1850, dimensions: { length: 4.82, width: 1.93, height: 1.70 },
     wheelbase: 2.820, drivetrain: 'AWD', torque: 620, grip: 1.06,
-    lift: 0.18, stats: { speed: 8, accel: 8, handling: 7 }
+    radius: 0.355, lift: 0.18, stats: { speed: 8, accel: 8, handling: 7 }
   }),
   preset({
     blueprintRef: 46, heroRef: 5, id: 'pulse', name: 'iCAUR 03 EV',
-    cls: 'Electric boxy 4x4', color: 0x777a7d, kind: 'suv',
+    cls: 'Electric boxy 4x4', color: 0xdedad1, kind: 'suv',
     mass: 1790, dimensions: { length: 4.41, width: 1.91, height: 1.71 },
     wheelbase: 2.715, drivetrain: 'iWD (dual AWD)', torque: 670, grip: 1.10,
-    lift: 0.24, stats: { speed: 8, accel: 9, handling: 8 }
+    radius: 0.37, lift: 0.24, stats: { speed: 8, accel: 9, handling: 8 }
   }),
   preset({
     blueprintRef: 47, heroRef: 6, id: 'spark', name: 'iCAUR V23 EV',
-    cls: 'Retro-modern electric 4x4', color: 0x66704a, kind: 'suv',
+    cls: 'Retro-modern electric 4x4', color: 0xdedad1, kind: 'suv',
     mass: 1720, dimensions: { length: 4.22, width: 1.91, height: 1.84 },
     wheelbase: 2.735, drivetrain: 'AWD', torque: 560, grip: 1.02,
-    lift: 0.24, stats: { speed: 7, accel: 8, handling: 7 }
+    radius: 0.37, lift: 0.24, stats: { speed: 7, accel: 8, handling: 7 }
   }),
   preset({
     blueprintRef: 48, heroRef: 7, id: 'vista', name: 'Haval Jolion',
@@ -113,6 +113,14 @@ export const VEHICLES = [
     wheelbase: 2.750, drivetrain: 'Part-time 4WD', torque: 710, grip: 1.11,
     radius: 0.42, lift: 0.25, camScale: 1.17, cgH: 0.62, steer: 0.92,
     stats: { speed: 8, accel: 8, handling: 8 }
+  }),
+  preset({
+    blueprintRef: 50, heroRef: 25, id: 'summit', name: 'GWM Tank 700',
+    cls: 'Flagship off-road 4x4', color: 0xdedad1, kind: 'suv',
+    mass: 2640, dimensions: { length: 5.09, width: 2.06, height: 1.97 },
+    wheelbase: 3.000, drivetrain: '4WD hybrid', torque: 830, grip: 1.08,
+    radius: 0.43, lift: 0.28, camScale: 1.2, cgH: 0.62, steer: 0.94,
+    stats: { speed: 9, accel: 8, handling: 7 }
   }),
   preset({
     blueprintRef: 27, heroRef: 9, id: 'hauler', name: 'GWM Poer Pickup',

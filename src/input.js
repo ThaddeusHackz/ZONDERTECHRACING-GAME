@@ -5,7 +5,7 @@ export class Input {
     addEventListener('keydown', e => this.keys.add(e.code));
     addEventListener('keyup', e => this.keys.delete(e.code));
     addEventListener('blur', () => { this.keys.clear(); this.steer = 0; this.last = undefined; });
-    this.steer = 0;
+    this.steer = 0; this.wheel = null;
   }
   state() {
     const k = c => this.keys.has(c);
@@ -33,8 +33,13 @@ export class Input {
     const now = performance.now();
     const dt = this.last === undefined ? 1 / 60 : Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    // Preserve the original 60 Hz response across refresh rates.
-    this.steer += (steerTarget - this.steer) * (1 - 0.85 ** (60 * dt));
+    if (this.wheel !== null) steerTarget = this.wheel; // on-screen steering wheel
+    // Rate-shaped steering: quick turn-in, faster return to centre, instant counter-steer.
+    const reversing = steerTarget * this.steer < 0;
+    const returning = Math.abs(steerTarget) < Math.abs(this.steer);
+    const rate = reversing ? 22 : returning ? 15 : 10;
+    this.steer += (steerTarget - this.steer) * (1 - Math.exp(-rate * dt));
+    if (!steerTarget && Math.abs(this.steer) < 0.004) this.steer = 0;
     return { throttle, brake, steer: this.steer, handbrake, nitro };
   }
 }
