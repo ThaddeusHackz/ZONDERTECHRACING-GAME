@@ -100,7 +100,7 @@ export function install(ctx) {
     el.resultTime.textContent = `${finish.toFixed(3)} s`;
     el.resultBest.textContent = fmtTime(ctx.world?.checkpoints?.best);
     el.resultDrift.textContent = String(ctx.drift?.total ?? 0);
-    el.resultXp.textContent = `+${Math.max(0, (5 - place) * 25)} XP`;
+    el.resultXp.textContent = `+${Math.max(0, (9 - place) * 15)} XP`;
     el.results.hidden = false;
     ctx.paused = true;
   };
@@ -231,7 +231,7 @@ export function install(ctx) {
       const lapNo = race.distance >= race.L ? 2 : 1;
       el.posbig.textContent = `P${race.place}`;
       el.possub.textContent = `${lapNo}/2 · ${Math.max(0, race.time).toFixed(1)}s`;
-      el.lap.textContent = `LAP ${lapNo}/2 · P${race.place}/4 · ${race.finish ? 'FINISHED' : race.time < 0 ? 'LIGHTS OUT' : 'RACING'}`;
+      el.lap.textContent = `LAP ${lapNo}/2 · P${race.place}/8 · ${race.finish ? 'FINISHED' : race.time < 0 ? 'LIGHTS OUT' : 'RACING'}`;
       if (cp?.best) {
         el.bestlap.textContent = fmtTime(cp.best);
         const key = ctx.course + (ctx.pace || '1');

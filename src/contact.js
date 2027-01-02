@@ -5,7 +5,7 @@ export function contact(a,b,L){
  if(depth<=0||width<=0)return false;
  if(width<depth){
   const shift=(Math.sign(side)||1)*width/2;
-  a.lane=Math.max(-8,Math.min(8,a.lane+shift));b.lane=Math.max(-8,Math.min(8,b.lane-shift));
+  a.lane=Math.max(-9.5,Math.min(9.5,a.lane+shift));b.lane=Math.max(-9.5,Math.min(9.5,b.lane-shift));
  }else{
   const dir=Math.sign(gap)||1;a.d+=dir*depth/2;b.d-=dir*depth/2;
   const closing=(b.v-a.v)*dir;

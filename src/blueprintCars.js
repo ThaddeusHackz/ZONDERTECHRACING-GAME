@@ -11,6 +11,43 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
   Local axes: +z forward, y up from the road, x across.
 */
 export const BLUEPRINTS = {
+  vista: { // Haval Jolion, traced from the Zonda Tec 360 side frame
+    wheels: [329, 868], ground: 503, roof: 182, r: 0.35, floor: 450, plan: 0.15, flare: 'black', rim: 'ten', tyre: 'road',
+    hull: [[152,434],[140,400],[139,340],[150,322],[182,304],[262,287],[400,275],[470,282],[880,262],[950,258],[994,282],[999,335],[1004,388],[998,422],[946,438],[880,446]],
+    cab: [[392,280],[520,203],[562,190],[660,183],[780,186],[870,198],[938,214],[976,262]],
+    windows: [[[452,280],[530,215],[592,203],[640,202],[636,275]], [[667,274],[668,201],[742,202],[794,208],[808,268]], [[803,210],[850,214],[891,246],[840,265]]],
+    glassFront: [[402,273],[526,204]], glassRear: [[975,252],[930,208]],
+    doors: [[432,286,440],[648,276,440],[848,270,390]], handles: [[610,308],[810,298]], mirror: [470,275],
+    rails: [565,870,184], spare: null,
+  },
+  tank300: { // GWM Tank 300
+    wheels: [385, 820], ground: 512, roof: 215, r: 0.41, floor: 442, plan: 0.04, flare: 'dark', rim: 'six', tyre: 'at',
+    hull: [[262,428],[256,392],[275,384],[277,336],[290,317],[332,308],[440,302],[482,300],[915,300],[929,316],[931,382],[946,390],[946,420],[890,430]],
+    cab: [[478,302],[532,233],[552,227],[898,227],[912,237],[919,302]],
+    windows: [[[520,306],[522,274],[542,240],[640,239],[637,306]], [[668,238],[782,237],[783,300],[668,302]], [[811,237],[896,238],[900,297],[812,298]]],
+    glassFront: [[480,297],[533,238]], glassRear: [[914,296],[906,240]],
+    doors: [[483,310,432],[650,308,432],[798,304,392]], handles: [[620,327],[770,324]], mirror: [512,303],
+    rails: [592,872,214], spare: { u: 0.0, v: 0.56, r: 0.4, depth: 0.26, round: true }, blackPillars: false,
+  },
+  cape: { // Chery Tiggo 8 Pro (dealer side photo, mirrored nose-left)
+    wheels: [206, 906], ground: 693, roof: 268, r: 0.36, floor: 612, plan: 0.14, flare: 'black', rim: 'dual5', tyre: 'road',
+    hull: [[30,600],[17,560],[18,500],[30,452],[80,433],[268,398],[350,392],[1050,368],[1140,385],[1158,450],[1160,560],[1138,590],[1008,610]],
+    cab: [[338,392],[440,320],[510,284],[630,270],[880,272],[1028,298],[1078,330],[1128,386]],
+    windows: [[[368,385],[430,335],[510,300],[603,300],[590,388],[430,398]], [[631,385],[638,298],[828,298],[840,378]], [[853,298],[958,310],[983,352],[878,370]]],
+    glassFront: [[353,388],[488,292]], glassRear: [[1128,378],[1060,305]],
+    doors: [[325,398,600],[593,390,600],[883,390,480]], handles: [[551,441],[832,429]], mirror: [393,385],
+    rails: [508,1013,270], spare: null,
+  },
+  hauler: { // GWM Poer double cab
+    wheels: [340, 1025], ground: 682, roof: 300, r: 0.39, floor: 592, plan: 0.09, flare: 'paint', rim: 'six', tyre: 'at',
+    hull: [[152,582],[148,545],[150,520],[168,480],[173,445],[215,420],[300,405],[420,396],[462,391],[900,392],[915,398],[1228,392],[1246,402],[1250,500],[1240,560],[1180,586],[1100,592]],
+    cab: [[420,396],[540,326],[580,308],[700,300],[868,303],[894,312],[914,394]],
+    windows: [[[485,399],[522,346],[600,320],[682,318],[680,399]], [[725,318],[855,320],[858,396],[726,399]]],
+    glassFront: [[428,392],[548,321]], glassRear: [[908,385],[896,320]],
+    doors: [[462,400,585],[703,318,585],[893,398,580]], handles: [[655,436],[848,432]], mirror: [495,395],
+    rails: [600,840,302], spare: null,
+    sportBar: [[904,312],[962,318],[1018,376],[1176,383],[1176,396],[914,396]],
+  },
   summit: { // GWM Tank 700
     wheels: [701, 1094], ground: 697, roof: 437, r: 0.43, floor: 634, plan: 0.07, flare: 'paint', rim: 'six-twin', tyre: 'at',
     hull: [[596,628],[590,612],[590,582],[599,572],[599,545],[612,535],[660,527],[762,512],[800,508],[1150,511],[1186,516],[1196,545],[1199,575],[1200,606],[1190,634],[1150,640]],
@@ -67,6 +104,8 @@ export const BLUEPRINTS = {
   },
 };
 BLUEPRINTS.tank700 = BLUEPRINTS.summit;
+// No Rich 6 reference was available: it shares the traced double-cab outline with a different face.
+BLUEPRINTS.delta = { ...BLUEPRINTS.hauler, flare: 'black', rim: 'five-broad' };
 
 // ------------------------------------------------------------------ materials
 const std = (color, roughness = 0.5, metalness = 0.2, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -356,6 +395,81 @@ export function blueprintBody(body, spec, paint) {
   const numberPlate = (v, end) => box(body, 0.42, 0.11, 0.012, M.plate, 0, v * H, end > 0 ? front(v, 0.075) : back(v, 0.04));
 
   switch (spec.id) {
+    case 'vista': {
+      const mouth = [[-0.46, 0.53], [0.46, 0.53], [0.5, 0.45], [0.4, 0.31], [-0.4, 0.31], [-0.5, 0.45]];
+      grille(mouth, 'vertical', 0.43);
+      badge(0.52, front(0.52, 0.07));
+      both(s => {
+        quad(s * 0.55, 0.52, s * 0.88, 0.57, M.gloss, 0.07, 0.02);
+        quad(s * 0.58, 0.54, s * 0.86, 0.552, M.led, 0.09, 0.002);
+        quad(s * 0.66, 0.26, s * 0.9, 0.5, M.gloss, 0.05, 0.09);
+        for (let i = 0; i < 5; i++) quad(s * 0.7, 0.3 + i * 0.035, s * 0.84, 0.312 + i * 0.035, M.led, 0.07, 0.003);
+        quad(s * 0.64, 0.58, s * 0.93, 0.655, M.tail, 0.05, 0.03, -1);
+      });
+      quad(-0.52, 0.19, 0.52, 0.27, grilleMat('mesh', 0.9, 0.1));
+      quad(-0.6, 0.165, 0.6, 0.185, M.silver, 0.07);
+      numberPlate(0.34, 1);
+      quad(-0.82, 0.19, 0.82, 0.34, M.clad, 0.05, 0.07, -1);
+      numberPlate(0.48, -1);
+      break;
+    }
+    case 'tank300': {
+      grille([[-0.5, 0.56], [0.5, 0.56], [0.5, 0.45], [-0.5, 0.45]], 'bars', 0.505);
+      box(body, 0.13, 0.13, 0.03, M.chrome, 0, 0.505 * H, front(0.505, 0.065));
+      both(s => {
+        const x = X(s * 0.7), y = 0.505 * H, z = front(0.505, 0.06);
+        add(body, new T.CylinderGeometry(0.14, 0.14, 0.05, 32).rotateX(Math.PI / 2), M.gloss, x, y, z);
+        add(body, new T.TorusGeometry(0.11, 0.018, 10, 32), M.led, x, y, z + 0.035);
+        add(body, new T.SphereGeometry(0.08, 20, 14), M.lens, x, y, z + 0.02).scale.z = 0.5;
+        quad(s * 0.68, 0.3, s * 0.82, 0.34, M.led, 0.16, 0.02);
+        quad(s * 0.78, 0.44, s * 0.9, 0.64, M.tail, 0.06, 0.03, -1);
+      });
+      quad(-0.94, 0.24, 0.94, 0.38, M.clad, 0.2, 0.05);
+      quad(-0.5, 0.25, 0.5, 0.32, grilleMat('mesh', 0.9, 0.1), 0.23, 0.01);
+      numberPlate(0.36, 1);
+      quad(-0.94, 0.25, 0.94, 0.38, M.clad, 0.16, 0.05, -1);
+      numberPlate(0.31, -1);
+      break;
+    }
+    case 'cape': {
+      grille([[-0.54, 0.52], [0.54, 0.52], [0.62, 0.45], [0.38, 0.3], [-0.38, 0.3], [-0.62, 0.45]], 'diamond', 0.42);
+      badge(0.47, front(0.47, 0.07));
+      both(s => {
+        quad(s * 0.58, 0.53, s * 0.92, 0.575, M.gloss, 0.07, 0.015);
+        quad(s * 0.6, 0.556, s * 0.9, 0.566, M.led, 0.09, 0.002);
+        quad(s * 0.68, 0.24, s * 0.9, 0.44, M.gloss, 0.05, 0.08);
+        quad(s * 0.72, 0.4, s * 0.86, 0.415, M.led, 0.08, 0.003);
+        quad(s * 0.52, 0.575, s * 0.93, 0.635, M.tail, 0.05, 0.03, -1);
+        quad(s * 0.48, 0.225, s * 0.74, 0.275, M.chrome, 0.05, 0.03, -1);
+      });
+      quad(-0.5, 0.2, 0.5, 0.27, grilleMat('mesh', 0.9, 0.1));
+      quad(-0.52, 0.595, 0.52, 0.612, M.tail, 0.05, 0.004, -1);
+      badge(0.6, back(0.6, 0.048), -1);
+      numberPlate(0.27, 1);
+      quad(-0.84, 0.2, 0.84, 0.33, M.clad, 0.05, 0.07, -1);
+      numberPlate(0.45, -1);
+      break;
+    }
+    case 'hauler': case 'delta': {
+      const own = spec.id === 'hauler';
+      const oval = own
+        ? Array.from({ length: 28 }, (_, i) => { const a = i / 28 * Math.PI * 2; return [Math.cos(a) * 0.52, 0.47 + Math.sin(a) * 0.105]; })
+        : [[-0.5, 0.57], [0.5, 0.57], [0.44, 0.39], [-0.44, 0.39]];
+      grille(oval, own ? 'diamond' : 'bars', own ? 0.47 : 0.48);
+      badge(own ? 0.47 : 0.49, front(0.47, 0.075));
+      both(s => {
+        quad(s * 0.56, 0.52, s * 0.9, 0.575, M.gloss, 0.07, 0.02);
+        quad(s * 0.6, 0.545, s * 0.87, 0.558, M.led, 0.09, 0.003);
+        quad(s * 0.66, 0.31, s * 0.86, 0.37, M.gloss, 0.08, 0.02);
+        quad(s * 0.7, 0.33, s * 0.82, 0.348, M.led, 0.1, 0.003);
+        quad(s * 0.82, 0.47, s * 0.95, 0.64, M.tail, 0.05, 0.03, -1);
+      });
+      quad(-0.94, 0.22, 0.94, 0.33, M.clad, 0.14, 0.04);
+      numberPlate(0.34, 1);
+      quad(-0.9, 0.23, 0.9, 0.34, M.silver, 0.14, 0.04, -1);
+      numberPlate(0.42, -1);
+      break;
+    }
     case 'summit': {
       grille([[-0.47, 0.585], [0.47, 0.585], [0.45, 0.47], [-0.45, 0.47]], 'bars', 0.527);
       box(body, 0.12, 0.13, 0.03, M.chrome, 0, 0.527 * H, front(0.527, 0.065));
@@ -497,6 +611,11 @@ export function blueprintBody(body, spec, paint) {
       both(s => { const [z, y] = zy([806, 570]); box(body, 0.025, 0.4, 0.13, M.gloss, s * skin(z, y, 0.008), y, z); });
       break;
     }
+  }
+
+  if (B.sportBar) { // moulded sail panel and tonneau behind a pickup cab
+    const geo = extrude(B.sportBar.map(zy), W * 0.9, 0.04, z => plan(z));
+    add(body, geo, M.clad);
   }
 
   if (B.spare) {

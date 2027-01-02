@@ -189,6 +189,8 @@ function updateCamera(dt) {
     if (!reducedMotion.matches && vehicle.nitroActive) { const a = vehicle.boost > 1.6 ? 0.1 : 0.05; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; }
     look.copy(vehicle.pos).addScaledVector(f, 6); look.y = world.heightAt(look.x, look.z) + cs;
     camera.lookAt(look);
+    // lean the horizon into the corner
+    if (!cockpit && !reducedMotion.matches) camera.rotateZ(vehicle.steerAngle * Math.min(1, vehicle.speedKmh() / 120) * 0.11);
   }
   const desiredFov = reducedMotion.matches ? 65 : 62 + Math.min(vehicle.speedKmh() / 14, 17) + (vehicle.nitroActive ? (vehicle.boost > 1.6 ? 9 : 5) : 0);
   camera.fov += ((running ? desiredFov : 48) - camera.fov) * (1 - Math.exp(-6 * dt));
@@ -217,7 +219,7 @@ function loop() {
       emit('step', step, vehicle, inp);
       if (racing && race.finish) {
         const { finish, place } = race, key = course + pace.value, previous = profile.best[key];
-        profile.points += (5 - place) * 25; profile.best[key] = Math.min(previous ?? Infinity, finish);
+        profile.points += (9 - place) * 15; profile.best[key] = Math.min(previous ?? Infinity, finish);
         try { localStorage.setItem('zt_v3', JSON.stringify(profile)); } catch { /* Storage can be full or blocked. */ }
         stats(); emit('finish', { finish, place, key, previous });
       }

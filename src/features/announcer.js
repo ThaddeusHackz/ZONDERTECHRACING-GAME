@@ -52,8 +52,13 @@ export function install(ctx) {
     }
     if (count > 0 && race.time < 1) { count = 0; place = race.place; say('Go go go!', true); }
     if (race.time < 4) return;
-    if (place && race.place < place) say(race.place === 1 ? 'You take the lead!' : `Great overtake. P ${race.place}.`);
-    if (place && race.place > place) say(`They got past. P ${race.place}.`);
+    if (place && race.place !== place) {
+      const gained = race.place < place;
+      const near = race.bots.filter(b => b.name && (b.d > race.distance) !== gained).sort((a, b) => Math.abs(a.d - race.distance) - Math.abs(b.d - race.distance))[0];
+      const who = near?.name || 'a rival';
+      if (gained) say(race.place === 1 ? 'You take the lead!' : `You passed ${who}. P ${race.place}.`);
+      else say(`${who} got past you. P ${race.place}.`);
+    }
     place = race.place;
     if (lap === 1 && race.distance >= race.L) { lap = 2; say('Final lap! Push now.', true); }
     const air = !!ctx.stunt?.air;

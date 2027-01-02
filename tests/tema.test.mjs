@@ -17,7 +17,7 @@ test('tank has a complete body',()=>{
 });
 test('countdown holds field',()=>{r.reset();run(0);assert.equal(r.bots[0].d,8)});
 test('reverse crossing does not win',()=>{r.reset();r.time=0;run(-1);assert.ok(r.distance<0);assert.equal(r.finish,null)});
-test('wall limits exit',()=>{r.reset();r.time=0;run(0,12);assert.ok(v.pos.x<=128.01)});
-test('AI advances from grid',()=>{r.reset();r.time=0;for(let i=0;i<240;i++)run(0);assert.ok(r.bots.every(b=>b.d>30));assert.equal(r.place,4)});
+test('guard rail holds the car without taking speed',()=>{r.reset();r.time=0;v.localV.set(30,0);v.heading=r.pose(0,0).a;run(0,12);assert.ok(v.pos.x<=130.01);assert.ok(Math.abs(v.localV.x-30)<.01);v.localV.set(0,0)});
+test('AI advances from grid',()=>{r.reset();r.time=0;for(let i=0;i<240;i++)run(0);assert.ok(r.bots.every(b=>b.d>30));assert.equal(r.place,8)});
 test('two laps and frozen result',()=>{r.reset();r.time=0;for(let i=0;i<=1601;i++){run(i);if(i===801)assert.equal(r.finish,null)}assert.ok(r.finish>0);assert.equal(r.place,1);const t=r.time;run(0);assert.equal(t,r.time)});
 test('restart clears results',()=>{r.reset();assert.equal(r.finish,null);assert.equal(r.distance,0);assert.equal(r.time,-3)});

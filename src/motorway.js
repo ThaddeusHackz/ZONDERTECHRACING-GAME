@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {createCarMesh} from './carMesh.js';
+import {VEHICLES} from './vehicles.js';
 export function motorwayRoute(){
  const c=new T.CatmullRomCurve3([[120,0],[120,280],[105,465],[40,560],[-80,560],[-146,469],[-152,245],[-115,30],[-147,-215],[-147,-415],[-70,-529],[42,-514],[120,-420],[120,-240]].map(([x,z])=>new T.Vector3(x,0,z)),true);
  c.arcLengthDivisions=4000;return c;
@@ -15,17 +17,10 @@ export function corridor(box,curve){
   if(i%3){const h=5+i%7*2;part(s*43,h/2,14,h,16,i%5?0xcda473:0xf8e9ca);for(let j=3;j<h;j+=3)part(s*35.9,j,.2,1,14,0x384959)}
  }
 }
+// Traffic drives real fleet models (taxi, SUV, light truck), not placeholder blocks.
+const TRAFFIC=[['swift',0xf2a916],['vista',0x2c5f9e],['howo-t3m',0xd9d4c6]],templates=[];
 export function trafficMesh(kind){
- const g=new T.Group(),cab=kind===0,truck=kind===2,len=truck?6:cab?4:4.8;
- const part=(x,y,z,w,h,d,color)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,metalness:.27,roughness:.39}));m.position.set(x,y,z);g.add(m)};
- part(0,.69,0,1.94,.82,len,cab?0xf69c16:truck?0xbd3924:0xebe9d8);
- part(0,1.28,0,1.83,cab?.42:1,cab?2.5:len-.2,0x183142);
- part(0,cab?1.52:1.81,0,1.9,.13,cab?2.6:len,cab?0x343539:0xfbf8ed);
- if(truck)part(0,1.9,-.9,2.13,2.4,4.25,0x567a97);
- if(!kind)part(0,1.65,0,.63,.2,.24,0xffcb22);
- for(const s of [-1,1]){
-  if(kind===1){part(.98*s,.96,0,.04,.16,len,0xf9ae25);for(let z=-2;z<=2;z++)part(.92*s,1.4,z,.06,.8,.08,0xffffff)}
-  part(.72*s,.82,-len/2,.4,.2,.06,0xff3028);
-  for(const z of [-1,1]){const tyre=new T.Mesh(new T.CylinderGeometry(.4,.4,.28,14),new T.MeshStandardMaterial({color:0x17191b}));tyre.rotation.z=Math.PI/2;tyre.position.set(.9*s,.4,z*len*.32);g.add(tyre)}
- }return g;
+ const [id,color]=TRAFFIC[kind]??TRAFFIC[0];
+ templates[kind]??=createCarMesh({...VEHICLES.find(v=>v.id===id),color}).root;
+ return templates[kind].clone(); // clones share geometry and materials
 }

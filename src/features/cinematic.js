@@ -32,10 +32,6 @@ export function install(ctx) {
   });
   ctx.on('restart', () => { intro = 0; cinema.classList.remove('on'); });
 
-  ctx.on('impact', (power) => {
-    if (!canShake()) return;
-    shake.punch = Math.min(0.3, shake.punch + power * 0.2);
-  });
 
   function setPhoto(next) {
     photo = next;
