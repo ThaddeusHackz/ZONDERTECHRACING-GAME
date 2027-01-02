@@ -39,7 +39,6 @@ export function install(ctx) {
   }
   burst(p.set(0, -999, 0), N, [0x000000], 0);
 
-  ctx.on('impact', s => { shake = Math.max(shake, Math.min(0.15, s * 0.15)); });
   ctx.on('finish', () => burst(ctx.vehicle.pos, 240, [0xff6a1f, 0x36f1cd, 0xffd166, 0xffffff, 0xc77dff], 14));
   ctx.on('restart', () => { charge = tier = shake = 0; });
 

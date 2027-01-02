@@ -89,6 +89,11 @@ export class Vehicle {
     this.yawRate += (vx * Math.tan(this.steerAngle) / wb - this.yawRate) * parking;
     // Yaw damping with the wheel centred stops fish-tailing without dulling turn-in.
     if (!inp.handbrake) this.yawRate *= Math.exp(-1.6 * (1 - Math.min(1, Math.abs(inp.steer) * 3)) * dynamic * dt);
+    // Arcade yaw assist: above walking pace the car rotates as hard as the wheel asks, up to a grip limit.
+    if (!inp.handbrake && vx > 6 && inp.steer) {
+      const want = inp.steer * Math.min(1.35, 12.5 * this.grip * (this.spec.steer || 1) / vx);
+      if (Math.abs(want) > Math.abs(this.yawRate) || want * this.yawRate < 0) this.yawRate += (want - this.yawRate) * (1 - Math.exp(-3.2 * dt)) * dynamic;
+    }
     let nvx = vx + (ax_ + this.yawRate * vy) * dt;
     let nvy = (vy + (ay_ - this.yawRate * vx) * dt) * (1 - parking);
     // Brakes remove momentum but cannot propel the car through zero.

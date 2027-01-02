@@ -37,7 +37,7 @@ export class Input {
     // Rate-shaped steering: quick turn-in, faster return to centre, instant counter-steer.
     const reversing = steerTarget * this.steer < 0;
     const returning = Math.abs(steerTarget) < Math.abs(this.steer);
-    const rate = reversing ? 22 : returning ? 15 : 10;
+    const rate = reversing ? 30 : returning ? 22 : 15;
     this.steer += (steerTarget - this.steer) * (1 - Math.exp(-rate * dt));
     if (!steerTarget && Math.abs(this.steer) < 0.004) this.steer = 0;
     return { throttle, brake, steer: this.steer, handbrake, nitro };

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { HERO_STYLE, heroBody, heroWheel } from './heroCars.js';
 import { BLUEPRINTS, blueprintBody, blueprintWheel } from './blueprintCars.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Procedural vehicle visuals. Passenger cars use carBody/pickupBody; heavy kinds use heavyBody.
 // Shapes are generic placeholders for each vehicle type, not OEM-faithful models.
@@ -18,7 +20,8 @@ const M = {
 // Kinds drawn by heavyBody(). Everything else is a passenger car or pickup.
 const HEAVY = new Set(['tipper', 'tractor', 'mixer', 'tanker', 'box', 'bus', 'excavator', 'dozer', 'loader', 'grader', 'roller', 'backhoe']);
 function box(parent, w, h, l, mat, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
+  const r = Math.min(0.12, Math.min(w, h, l) * 0.3);
+  const m = new THREE.Mesh(r > 0.02 ? new RoundedBoxGeometry(w, h, l, 2, r) : new THREE.BoxGeometry(w, h, l), mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
 }
 function carBody(body, spec, paint) {
   const lift = spec.lift || 0;
@@ -47,30 +50,74 @@ function pickupBody(body, paint) {
   box(body, 2.1, 0.22, 0.25, M.chrome, 0, 0.62, 2.85);
   [-0.75, 0.75].forEach(x => { box(body, 0.35, 0.15, 0.05, M.head, x, 1.15, 2.83); box(body, 0.12, 0.4, 0.05, M.tail, x * 1.25, 1.4, -2.67); });
 }
-// Road trucks: cab at the nose, load behind it. Local +z is forward, as for the passenger bodies.
+// Road trucks: shaped cab-over at the nose, load behind it. Local +z is forward, as for the passenger bodies.
+function cyl(parent, r, len, mat, x, y, z, axis = 'x', seg = 24) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+  if (axis === 'x') m.rotation.z = Math.PI / 2; else if (axis === 'z') m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
+}
+/** Extrude a side outline ([z, y] points) across the truck with rounded edges. */
+function profile(parent, pts, width, mat, bevel = 0.09) {
+  const shape = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 4 });
+  g.translate(0, 0, -(width - bevel * 2) / 2); g.rotateY(-Math.PI / 2);
+  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
 function roadTruckBody(body, spec, paint) {
   const { length: L, width: W, height: H } = spec.dimensions;
   const nose = L / 2, tail = -L / 2, rearFace = tail + 0.1;
   const cabLen = Math.min(2.2, L * 0.28), cabBack = nose - cabLen;
-  const cabBottom = 1.15, cabTop = H * 0.9, cabH = cabTop - cabBottom;
+  const low = H < 3.2;
+  const cabBottom = low ? 0.75 : 1.15, cabTop = H * (low ? 0.88 : 0.92), cabH = cabTop - cabBottom;
+  const belt = cabBottom + cabH * 0.46, brow = cabTop - cabH * 0.17;
   const rearZ = spec.axles[spec.axles.length - 1].z;
-  box(body, W * 0.5, 0.3, L * 0.96, M.carbon, 0, 0.85, 0);
-  box(body, W * 0.92, cabH, cabLen, paint, 0, cabBottom + cabH / 2, nose - cabLen / 2);
-  box(body, W * 0.8, cabH * 0.42, 0.05, M.glass, 0, cabBottom + cabH * 0.62, nose + 0.01);
-  box(body, W * 0.6, 0.45, 0.06, M.chrome, 0, cabBottom + 0.25, nose + 0.03);
-  [-1, 1].forEach(s => box(body, 0.32, 0.22, 0.05, M.head, s * W * 0.36, cabBottom + 0.5, nose + 0.03));
-  box(body, W * 0.9, 0.28, 0.14, M.carbon, 0, 0.7, nose + 0.06);
-  box(body, W * 0.9, 0.25, 0.14, M.carbon, 0, 0.7, rearFace - 0.03);
-  [-1, 1].forEach(s => box(body, 0.3, 0.2, 0.05, M.tail, s * W * 0.4, 1.3, rearFace - 0.06));
-  const stackH = H - 0.9;
-  const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, stackH, 12), M.chrome);
-  stack.position.set(W * 0.46, 0.9 + stackH / 2, cabBack + 0.25); body.add(stack);
+  [-1, 1].forEach(s => box(body, 0.14, 0.26, L * 0.94, M.carbon, s * W * 0.2, 0.85, 0));
+  profile(body, [[cabBack, cabBottom], [nose - 0.08, cabBottom], [nose, cabBottom + 0.25], [nose, belt], [nose - 0.22, brow], [nose - 0.38, cabTop], [cabBack + 0.08, cabTop], [cabBack, cabTop - 0.15]], W * 0.94, paint, 0.14);
+  // raked windscreen, side glass, visor, grille and lamps
+  const screen = box(body, W * 0.84, Math.hypot(brow - belt, 0.22) * 0.9, 0.04, M.glass, 0, (belt + brow) / 2, nose - 0.095);
+  screen.rotation.x = -Math.atan2(0.22, brow - belt);
+  box(body, W * 0.9, 0.08, 0.36, M.carbon, 0, brow + 0.08, nose - 0.2);
+  box(body, W * 0.62, cabH * 0.3, 0.05, M.carbon, 0, cabBottom + cabH * 0.25, nose + 0.01);
+  for (let i = 0; i < 4; i++) box(body, W * 0.56, 0.035, 0.05, M.chrome, 0, cabBottom + cabH * (0.14 + i * 0.072), nose + 0.035);
+  box(body, W * 0.3, 0.07, 0.05, M.chrome, 0, belt - 0.12, nose + 0.03);
+  box(body, W * 0.97, 0.3, 0.34, M.carbon, 0, cabBottom - 0.08, nose - 0.08);
+  [-1, 1].forEach(s => {
+    box(body, 0.34, 0.16, 0.06, M.head, s * W * 0.37, cabBottom - 0.06, nose + 0.1);
+    box(body, 0.04, brow - belt - 0.08, cabLen * 0.52, M.glass, s * W * 0.472, (belt + brow) / 2, nose - cabLen * 0.5);
+    box(body, 0.02, cabH * 0.8, 0.03, M.carbon, s * W * 0.473, cabBottom + cabH * 0.45, nose - cabLen * 0.82);
+    box(body, 0.05, 0.05, 0.22, M.chrome, s * W * 0.485, belt - 0.15, nose - cabLen * 0.7);
+    box(body, 0.22, 0.05, 0.05, M.carbon, s * (W * 0.47 + 0.14), brow - 0.15, nose - 0.25);
+    box(body, 0.1, 0.52, 0.2, M.carbon, s * (W * 0.47 + 0.25), brow - 0.4, nose - 0.25);
+    box(body, 0.14, 0.09, 0.1, M.head, s * W * 0.22, cabTop + 0.02, nose - 0.45);
+  });
+  // mudguards, mudflaps, saddle tank and air tanks
+  spec.axles.forEach(ax => [-1, 1].forEach(s => {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(ax.r + 0.1, 0.07, 6, 20, Math.PI * 0.9), M.carbon);
+    arc.rotation.y = Math.PI / 2; arc.rotateZ(Math.PI * 0.05); arc.scale.z = 2.6; arc.position.set(s * (ax.track + 0.1), ax.r, ax.z); body.add(arc);
+  }));
+  [-1, 1].forEach(s => box(body, 0.42, 0.5, 0.04, M.carbon, s * W * 0.36, 0.58, rearZ - 0.78));
+  const midZ = (cabBack + rearZ) / 2;
+  if (cabBack - rearZ > 2) {
+    cyl(body, 0.34, Math.min(1.3, (cabBack - rearZ) * 0.35), M.steel, W * 0.36, 0.72, midZ + 0.25, 'z');
+    cyl(body, 0.16, 0.9, M.carbon, -W * 0.34, 0.7, midZ + 0.25, 'z');
+  }
+  box(body, W * 0.9, 0.2, 0.16, M.carbon, 0, 0.7, rearFace - 0.03);
+  [-1, 1].forEach(s => box(body, 0.3, 0.18, 0.05, M.tail, s * W * 0.37, 0.88, rearFace - 0.08));
+  if (!low) {
+    const stackH = H - 0.9;
+    cyl(body, 0.09, stackH, M.chrome, W * 0.43, 0.9 + stackH / 2, cabBack - 0.08, 'y', 14);
+  }
   const loadFront = cabBack - 0.15, loadLen = loadFront - rearFace, loadZ = (loadFront + rearFace) / 2;
   switch (spec.kind) {
     case 'tipper': {
       const floorY = 1.25, wallH = 1.1;
       box(body, W * 0.9, 0.12, loadLen, M.carbon, 0, floorY, loadZ);
-      [-1, 1].forEach(s => box(body, 0.1, wallH, loadLen, paint, s * W * 0.45, floorY + wallH / 2, loadZ));
+      [-1, 1].forEach(s => {
+        box(body, 0.1, wallH, loadLen, paint, s * W * 0.45, floorY + wallH / 2, loadZ);
+        box(body, 0.16, 0.1, loadLen, M.carbon, s * W * 0.46, floorY + wallH, loadZ);
+        for (let z = rearFace + 0.25; z < loadFront; z += 0.75) box(body, 0.07, wallH, 0.12, paint, s * (W * 0.45 + 0.07), floorY + wallH / 2, z);
+      });
+      box(body, W * 0.9, wallH, 0.1, paint, 0, floorY + wallH / 2, rearFace);
       box(body, W * 0.9, wallH, 0.1, paint, 0, floorY + wallH / 2, loadFront);
       break;
     }
@@ -81,6 +128,8 @@ function roadTruckBody(body, spec, paint) {
       } else {
         const boxBottom = 1.1, boxH = H - boxBottom - 0.1;
         box(body, W * 0.96, boxH, loadLen, paint, 0, boxBottom + boxH / 2, loadZ);
+        for (let z = rearFace + 0.3; z < loadFront; z += 0.55) [-1, 1].forEach(s => box(body, 0.03, boxH * 0.88, 0.07, M.steel, s * W * 0.485, boxBottom + boxH / 2, z));
+        [-0.33, -0.04, 0.04, 0.33].forEach(x => cyl(body, 0.018, boxH * 0.86, M.chrome, x * W, boxBottom + boxH / 2, rearFace - 0.02, 'y', 8));
       }
       break;
     }
@@ -235,6 +284,51 @@ function heavyBody(body, spec, paint) {
     default: return roadTruckBody(body, spec, paint);
   }
 }
+/** One mesh per material: a traced car drops from ~100 draw calls to ~15, so a full grid is affordable. */
+function bake(group) {
+  group.updateMatrixWorld(true);
+  const inverse = group.matrixWorld.clone().invert(), bins = new Map(), used = [];
+  group.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.morphAttributes = {}; g.clearGroups(); g.applyMatrix4(inverse.clone().multiply(o.matrixWorld));
+    (bins.get(o.material) || bins.set(o.material, []).get(o.material)).push(g); used.push(o);
+  });
+  used.forEach(o => o.removeFromParent());
+  for (const [mat, list] of bins) {
+    const merged = mergeGeometries(list, false);
+    const m = new THREE.Mesh(merged, mat); m.castShadow = !mat.transparent; m.receiveShadow = true; group.add(m);
+  }
+}
+let blob;
+/** Soft ambient-occlusion patch that plants the car on the road. */
+function contactShadow(spec) {
+  if (typeof document === 'undefined') return null;
+  if (!blob) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(0,0,0,.72)'); grad.addColorStop(0.6, 'rgba(0,0,0,.42)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    blob = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  }
+  const d = spec.dimensions || { width: 1.9, length: 4.6 };
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(d.width * 1.45, d.length * 1.22), blob);
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.1; m.renderOrder = 1; return m;
+}
+/** Twin exhaust flames, shown while nitro burns. */
+function nitroFlames(spec) {
+  const d = spec.dimensions || { width: 1.9, length: 4.6 };
+  const group = new THREE.Group(), outer = new THREE.ConeGeometry(0.13, 1.2, 12, 1, true), inner = new THREE.ConeGeometry(0.06, 0.65, 10, 1, true);
+  outer.rotateX(-Math.PI / 2).translate(0, 0, -0.6); inner.rotateX(-Math.PI / 2).translate(0, 0, -0.32);
+  const glow = (r, g, b, opacity) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const a = glow(0.3, 1.1, 3.4, 0.75), c = glow(3, 3.2, 3.6, 0.9);
+  for (const s of [-1, 1]) for (const [geo, mat] of [[outer, a], [inner, c]]) {
+    const m = new THREE.Mesh(geo, mat); m.position.set(s * d.width * 0.28, 0.4, -d.length / 2 - 0.02); group.add(m);
+  }
+  group.visible = false; return group;
+}
 export function createCarMesh(spec) {
   const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
   const paint = new THREE.MeshPhysicalMaterial({ color: spec.color ?? 0xd4140c, metalness: 0.6, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 });
@@ -267,20 +361,33 @@ export function createCarMesh(spec) {
       else if (drawTyres) {
         const widths = ax.dual ? [0, -0.32] : [0];
         widths.forEach(off => {
-          const t = new THREE.Mesh(new THREE.CylinderGeometry(ax.r, ax.r, 0.3, 32), M.tyre); t.rotation.z = Math.PI / 2; t.position.x = off * side; t.castShadow = true; spin.add(t);
-          const r = new THREE.Mesh(new THREE.CylinderGeometry(ax.r * 0.68, ax.r * 0.68, 0.31, 10), M.rim); r.rotation.z = Math.PI / 2; r.position.x = off * side; spin.add(r);
+          const x = off * side;
+          cyl(spin, ax.r, 0.3, M.tyre, x, 0, 0, 'x', 32);
+          for (const e of [-1, 1]) {
+            const wall = new THREE.Mesh(new THREE.TorusGeometry(ax.r * 0.8, ax.r * 0.07, 8, 32), M.tyre); wall.rotation.y = Math.PI / 2; wall.position.x = x + e * 0.14; spin.add(wall);
+          }
+          cyl(spin, ax.r * 0.62, 0.31, M.rim, x, 0, 0);
+          cyl(spin, ax.r * 0.47, 0.33, M.carbon, x, 0, 0);
+          cyl(spin, ax.r * 0.22, 0.4, M.steel, x, 0, 0, 'x', 16);
+          for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2; cyl(spin, ax.r * 0.04, 0.37, M.chrome, x, Math.sin(q) * ax.r * 0.35, Math.cos(q) * ax.r * 0.35, 'x', 8); }
         });
       }
       w.position.set(side * (ax.track + (ax.r > 0.45 ? 0.15 : 0)), ax.r, ax.z); root.add(w);
       wheels.push({ w, spin, steer: !!ax.steer, r: ax.r });
     });
   });
+  bake(body);
+  wheels.forEach(o => bake(o.spin));
+  const shadow = contactShadow(spec); if (shadow) root.add(shadow);
   if (spec.model) new GLTFLoader().load(spec.model, g => { body.clear(); g.scene.traverse(o => { if (o.isMesh) o.castShadow = true; }); body.add(g.scene); }, undefined, () => {});
+  let flames;
   let dist = 0;
   return { root, paint, sync(v, dt) {
     root.position.copy(v.pos); root.rotation.set(0, v.heading, 0);
     body.rotation.set(v.pitch * 1.4, 0, v.roll * 1.7);
     dist += v.localV.x * dt;
+    if (v.nitroActive && !flames) { flames = nitroFlames(spec); root.add(flames); }
+    if (flames) { flames.visible = !!v.nitroActive; if (flames.visible) flames.children.forEach(f => { f.scale.z = 0.75 + Math.random() * 0.6; }); }
     wheels.forEach(o => { o.spin.rotation.x = dist / o.r; if (o.steer) o.w.rotation.y = v.steerAngle * 1.25; });
   } };
 }

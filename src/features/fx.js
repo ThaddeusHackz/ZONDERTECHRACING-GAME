@@ -232,12 +232,6 @@ export function install(ctx) {
   ctx.fx = world.fx;
 
   function impact(pos, power = 1) {
-    const n = Math.round(4 + power * 8);
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 9 * power;
-      sparks.spawn(pos, { x: Math.cos(a) * sp, y: 1 + Math.random() * 4 * power, z: Math.sin(a) * sp },
-        { life: 0.2 + Math.random() * 0.3, size: 0.07 + Math.random() * 0.08, grow: -0.1, color: [1.6, 0.9, 0.35], alpha: 1 });
-    }
     ctx.emit?.('impact', power, pos);
   }
 
@@ -245,7 +239,7 @@ export function install(ctx) {
     const speed = v.speedKmh();
     fwd.copy(v.forward()); rightV.set(fwd.z, 0, -fwd.x);
     const slipping = Math.abs(v.slipRear) > 0.16 && speed > 18;
-    const braking = (v.throttle ?? 0) < 0.05 && speed > 90;
+    const braking = (v.lastAx ?? 0) < -9 && speed > 60;
 
     // smoke + skid from the rear axle
     if (slipping || braking) {
@@ -259,7 +253,7 @@ export function install(ctx) {
             z: (Math.random() - 0.5) * 1.6 - fwd.z * 2.4,
           }, {
             life: 0.9 + Math.random() * 0.9, size: 0.9 + Math.random() * 0.7, grow: 2.4,
-            color: [0.86, 0.85, 0.82], alpha: 0.34,
+            color: [0.86, 0.85, 0.82], alpha: 0.22,
           });
         }
         const distress = Math.min(1, Math.abs(v.slipRear) * 2.4 + (braking ? 0.5 : 0));
@@ -296,14 +290,12 @@ export function install(ctx) {
 
     // impact detection: hard deceleration, rival contact or the barrier clamp
     const decel = (lastSpeed - speed) / Math.max(dt, 1e-4);
-    const race = ctx.meeting?.race;
-    const wallHit = race && Math.abs(race.lane) > 7.4 && speed > 40;
-    const spun = Math.abs(v.heading - lastHeading) > 2.2 && speed > 30;
+        const spun = Math.abs(v.heading - lastHeading) > 2.2 && speed > 30;
     impactCool = Math.max(0, impactCool - dt);
     // one clean hit per contact: scraping a wall no longer stacks effects every frame
-    if ((decel > 22 || wallHit || spun) && impactCool === 0) {
+    if ((decel > 22 || spun) && impactCool === 0) {
       impactCool = 0.7;
-      const power = Math.min(1, Math.max(0.3, decel / 60 + (wallHit ? 0.5 : 0)));
+      const power = Math.min(1, Math.max(0.3, decel / 60));
       impact(v.pos.clone().addScaledVector(fwd, 1.2), power);
     }
     lastSpeed = speed; lastHeading = v.heading;

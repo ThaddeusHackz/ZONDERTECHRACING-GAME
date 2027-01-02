@@ -537,3 +537,7 @@ body.cinematic #speedlines { mix-blend-mode: screen; }
 @media (max-width: 700px) {
   .hud-cluster { transform: scale(.55); transform-origin: bottom right; bottom: 104px !important; right: 10px !important; }
 }
+
+/* keep the instruments out of the driver's sightline */
+.hud-cluster { transform: scale(.72); transform-origin: 100% 100%; }
+@media (max-width: 760px) { .hud-cluster { transform: scale(.6); } }

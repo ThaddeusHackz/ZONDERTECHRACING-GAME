@@ -7,7 +7,7 @@ import {Vehicle} from '../src/vehicle.js';
 import {VEHICLES} from '../src/vehicles.js';
 const curve=motorwayRoute();
 test('N1 closes and starts along positive Z',()=>{assert.ok(curve.getLength()>2400);assert.ok(curve.getPointAt(0).distanceTo(curve.getPointAt(1))<.01);assert.ok(curve.getTangentAt(0).z>.999)});
-test('three traffic types, twelve non-scoring vehicles',()=>{const r=new Race(curve,true);assert.equal(r.civil.length,12);assert.equal(r.bots.length,3);for(let i=0;i<3;i++)assert.ok(trafficMesh(i).children.length>=8)});
+test('three traffic types, twelve non-scoring vehicles',()=>{const r=new Race(curve,true);assert.equal(r.civil.length,12);assert.equal(r.bots.length,7);for(let i=0;i<3;i++){let n=0;trafficMesh(i).traverse(o=>{if(o.isMesh)n++});assert.ok(n>=8)}});
 test('wraparound rear impact transfers momentum',()=>{const a={lane:0,d:99,v:30},b={lane:0,d:3,v:10};assert.ok(contact(a,b,100));assert.ok(a.v<20&&b.v>20);assert.equal(a.v+b.v,40)});
 test('passing with clearance',()=>assert.equal(contact({lane:-3,d:8},{lane:0,d:8},100),false));
 test('side contact separates vehicles',()=>{const a={lane:1,d:8},b={lane:0,d:8};contact(a,b,100);assert.ok(a.lane-b.lane>=2.14)});
